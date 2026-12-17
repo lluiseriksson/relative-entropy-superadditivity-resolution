@@ -1,0 +1,21 @@
+import SuperadditivityResolution
+
+#print axioms SuperadditivityResolution.bipDenom_pos
+#print axioms SuperadditivityResolution.bipConst_gt_half
+#print axioms SuperadditivityResolution.bipConst_lt_one
+#print axioms SuperadditivityResolution.weight_sum_identity
+#print axioms SuperadditivityResolution.dual_multiplier_corner_one
+#print axioms SuperadditivityResolution.kernel_weighted_am_identity
+#print axioms SuperadditivityResolution.complement_exponent_A
+#print axioms SuperadditivityResolution.complement_exponent_B
+#print axioms SuperadditivityResolution.weights_strictly_pos
+#print axioms SuperadditivityResolution.multipartite_telescoping_identity
+#print axioms SuperadditivityResolution.multipartite_union_strict
+#print axioms SuperadditivityResolution.multipartite_const_gt_inv_k
+#print axioms SuperadditivityResolution.pure_state_cancellation
+#print axioms SuperadditivityResolution.pure_const_gt_general_const
+#print axioms SuperadditivityResolution.chebyshev_sum_ineq
+#print axioms SuperadditivityResolution.two_qubit_witness_cert
+#print axioms SuperadditivityResolution.pure_3x3_witness_cert
+#print axioms SuperadditivityResolution.quintic_factorization
+#print axioms SuperadditivityResolution.eps_c_2x2_bracket_cert

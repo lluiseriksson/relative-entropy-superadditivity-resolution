@@ -1,0 +1,912 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdfauthor={Lluis Eriksson},
+  pdftitle={Exact Resolution of the Modified Relative-Entropy Super-Additivity Conjectures via a Sharp Multipartite Quantum Determinant Inequality}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\id}{I}
+
+\title{\textbf{Exact Resolution of the Modified Relative-Entropy Super-Additivity Conjectures via a Sharp Multipartite Quantum Determinant Inequality}}
+
+\author{Lluis Eriksson\\[4pt]
+\small Independent Researcher\\
+\small \texttt{editor@airr.science}}
+
+\date{December 17, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Following the refutation of Rau's (2010) proposed super-additivity inequality for quantum relative entropy, Zhang, Wu, and Fei (\emph{Phys.\ Lett.\ A} 377, 2013) and Zhang, He, and Tao (\emph{Int.\ J.\ Theor.\ Phys.} 53, 2014; \texttt{arXiv:1305.2023}) formulated three unitary-orbit \emph{modified super-additivity conjectures} for bipartite quantum states $(\rho_{AB},\sigma_{AB})$ with full-rank reference $\sigma_{AB}$, supported by $10^6$-trial numerical evidence on two-qubit pairs. We resolve all three conjectures unconditionally in every finite dimension and establish the exact sharp theory that replaces them for arbitrary $k$-partite quantum systems ($k \ge 2$, local dimensions $d_1,\dots,d_k \ge 2$, total dimension $D = \prod_{r=1}^k d_r$).
+
+First, we disprove all three conjectures in every bipartite dimension $(d_A,d_B)$ with $d_A,d_B \ge 2$: even for classical reference states paired with the maximally mixed state $\rho_{AB} = I_{AB}/(d_A d_B)$, the optimal unitary-orbit deficit is unbounded below, $\inf \Delta_{\mathrm{opt}} = -\infty$. An explicit two-qubit rational counterexample is $\rho_{AB} = I_4/4$, $\sigma_{AB} = \diag(7/10, 1/10, 1/10, 1/10)$, yielding $\Delta_{\mathrm{opt}} = \frac{1}{4}\ln(4096/4375) \approx -0.016473908018$ nats ($-0.023766825402$ bits). Second, we prove a sharp multipartite quantum determinant inequality: for every $\sigma \in \cD_{++}(\bigotimes_{r=1}^k \C^{d_r})$,
+\[
+S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right) \;\ge\; c(d_1,\dots,d_k)\sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right),
+\qquad
+c(d_1,\dots,d_k) := \frac{1 - 1/D}{\sum_{r=1}^k (1 - 1/d_r)},
+\]
+with equality if and only if $\sigma = I_D/D$. The bipartite proof combines Hadamard pinching, an explicit Lagrangian dual, and a three-term pointwise weighted AM-GM identity; the $k$-partite lift uses an exact telescoping weighted average over all $k$ single-site bipartitions. Third, by averaging over the finite local Weyl-Heisenberg (generalized Pauli) unitary $1$-design, we lift this determinant bound to all quantum states $(\rho,\sigma)$ with an explicit entropy and total-correlation remainder, proving that the sharp multiplicative constant jumps strictly from $1/k$ (fixed basis) to $c(d_1,\dots,d_k) \in (1/k, 1)$ under both local and global unitary optimization. Fourth, for pure bipartite states we establish a complete dimensional dichotomy with sharp constant $c_{\mathrm{pure}}(r) = r/(2(r-1))$, $r = \min(d_A,d_B)$: unmodified super-additivity holds universally for pure states if and only if $\min(d_A,d_B) = 2$, and fails with unbounded deficit whenever $d_A,d_B \ge 3$. Finally, we prove exact local quadratic super-additivity near $I_D/D$ via Hilbert-Schmidt orthogonal decomposition and determine the exact quintic-to-cubic phase boundary $\varepsilon_c \approx 0.119655073299$ on the two-qubit isotropic ray, explaining why random-state sampling missed the violation. All algebraic, combinatorial, telescoping, and rational certificate pillars are additionally checked in pure-Init Lean 4.36.0 and zero-float rational Python arithmetic.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+\subsection{Background and the Three Conjectures}
+
+Let $\cH = \bigotimes_{r=1}^k \cH_r$ be a finite-dimensional $k$-partite Hilbert space with local dimensions $d_r = \dim \cH_r \ge 2$ ($1 \le r \le k$) and total dimension $D = \prod_{r=1}^k d_r$. We write $\cD(\cH)$ for the set of density operators on $\cH$ (positive semidefinite, unit trace), $\cD_{++}(\cH) \subset \cD(\cH)$ for the subset of strictly positive (full-rank) density operators, and $\cU(\cH)$ for the unitary group on $\cH$. For $\rho \in \cD(\cH)$ and $\sigma \in \cD_{++}(\cH)$, the quantum relative entropy (Umegaki divergence) is
+\begin{equation}\label{eq:relent-def}
+S(\rho \,\|\, \sigma) := \Tr\bigl(\rho(\ln \rho - \ln \sigma)\bigr) = -H(\rho) - \Tr(\rho \ln \sigma),
+\end{equation}
+where $H(\rho) := -\Tr(\rho \ln \rho)$ is the von Neumann entropy (with $0 \ln 0 := 0$). Throughout this paper we work with the natural logarithm $\ln$; since every inequality and ratio we study is homogeneous of degree one in the logarithm, all statements hold identically for base-$2$ logarithms $\log_2$ (we report base-$2$ conversions explicitly where numerical values are quoted). For any Hermitian operator $X$ on a $d$-dimensional space, $\lambda^\downarrow(X) = (\lambda_1^\downarrow(X),\dots,\lambda_d^\downarrow(X))$ and $\lambda^\uparrow(X) = (\lambda_1^\uparrow(X),\dots,\lambda_d^\uparrow(X))$ denote its eigenvalues arranged in nonincreasing and nondecreasing order, respectively. For probability vectors $p = (p_1,\dots,p_d)$ and $q = (q_1,\dots,q_d)$ with $q_j > 0$, the classical relative entropy is $H(p \,\|\, q) := \sum_{j=1}^d p_j (\ln p_j - \ln q_j)$.
+
+In 2010, Rau \cite{Rau2010} claimed a super-additivity inequality for bipartite quantum relative entropy,
+\begin{equation}\label{eq:rau-false}
+S(\rho_{AB} \,\|\, \sigma_{AB}) \;\ge\; S(\rho_A \,\|\, \sigma_A) + S(\rho_B \,\|\, \sigma_B),
+\end{equation}
+where $\rho_A = \Tr_B \rho_{AB}$, $\rho_B = \Tr_A \rho_{AB}$, and similarly for $\sigma_A, \sigma_B$. While \eqref{eq:rau-false} holds whenever $\sigma_{AB} = \sigma_A \otimes \sigma_B$ (with exact excess equal to the quantum mutual information $I(A:B)_\rho := H(\rho_A) + H(\rho_B) - H(\rho_{AB}) \ge 0$), Zhang, Wu, and Fei \cite{ZhangWuFei2013} gave a counterexample disproving \eqref{eq:rau-false} for general correlated $\sigma_{AB}$. To salvage a unitary-invariant version, Zhang, Wu, and Fei \cite{ZhangWuFei2013} proposed the \emph{modified super-additivity conjecture}: for every $\rho_{AB} \in \cD(\cH_A \otimes \cH_B)$ and every full-rank $\sigma_{AB} \in \cD_{++}(\cH_A \otimes \cH_B)$, there exist unitaries $U_{AB} \in \cU(\cH_A \otimes \cH_B)$, $U_A \in \cU(\cH_A)$, and $U_B \in \cU(\cH_B)$ such that
+\begin{equation}\label{eq:conj-A-raw}
+S(U_{AB} \rho_{AB} U_{AB}^\dagger \,\|\, \sigma_{AB}) \;\ge\; S(U_A \rho_A U_A^\dagger \,\|\, \sigma_A) + S(U_B \rho_B U_B^\dagger \,\|\, \sigma_B).
+\end{equation}
+Using the unitary-orbit extrema established by Zhang and Fei \cite{ZhangFei2014} (following von Neumann's trace inequality \cite{vonNeumann1937}),
+\begin{equation}\label{eq:orbit-extrema}
+\min_{U \in \cU(\cH_d)} S(U \rho U^\dagger \,\|\, \sigma) = H\bigl(\lambda^\downarrow(\rho) \,\|\, \lambda^\downarrow(\sigma)\bigr),
+\qquad
+\max_{U \in \cU(\cH_d)} S(U \rho U^\dagger \,\|\, \sigma) = H\bigl(\lambda^\downarrow(\rho) \,\|\, \lambda^\uparrow(\sigma)\bigr),
+\end{equation}
+the existence statement \eqref{eq:conj-A-raw} is equivalent to the nonnegativity of the optimal unitary-orbit deficit
+\begin{equation}\label{eq:delta-opt}
+\Delta_{\mathrm{opt}}(\rho_{AB}, \sigma_{AB})
+:= H\bigl(\lambda^\downarrow(\rho_{AB}) \,\|\, \lambda^\uparrow(\sigma_{AB})\bigr)
+ - H\bigl(\lambda^\downarrow(\rho_A) \,\|\, \lambda^\downarrow(\sigma_A)\bigr)
+ - H\bigl(\lambda^\downarrow(\rho_B) \,\|\, \lambda^\downarrow(\sigma_B)\bigr).
+\end{equation}
+In a dedicated follow-up study, Zhang, He, and Tao \cite{ZhangHeTao2014} conducted numerical experiments over $10^6$ random two-qubit spectral tuples subject to Bravyi's marginal constraints, found zero violations of $\Delta_{\mathrm{opt}} \ge 0$ or the stronger mixed-ordering difference $\Delta_{\mathrm{mix}} \ge 0$, and formulated three explicit conjectures:
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{Conjecture (A) (Global-unitary / $\Delta \ge 0$ of \cite{ZhangHeTao2014}, originally \cite{ZhangWuFei2013}):} $\Delta_{\mathrm{opt}}(\rho_{AB}, \sigma_{AB}) \ge 0$ for all $\rho_{AB} \in \cD(\cH_{AB})$ and $\sigma_{AB} \in \cD_{++}(\cH_{AB})$.
+  \item \textbf{Conjecture (B) (Mixed-ordering / $\Delta_{\mathrm{mix}} \ge 0$ of \cite{ZhangHeTao2014}):}
+  \[
+  H\bigl(\lambda^\downarrow(\rho_{AB}) \,\|\, \lambda^\uparrow(\sigma_{AB})\bigr) \;\ge\; H\bigl(\lambda^\downarrow(\rho_A) \,\|\, \lambda^\uparrow(\sigma_A)\bigr) + H\bigl(\lambda^\downarrow(\rho_B) \,\|\, \lambda^\downarrow(\sigma_B)\bigr).
+  \]
+  \item \textbf{Conjecture (C) (Local-unitary Conjecture of \cite{ZhangHeTao2014}):} There exist local unitaries $U_A \in \cU(\cH_A)$ and $U_B \in \cU(\cH_B)$ such that
+  \[
+  S\bigl((U_A \otimes U_B)\rho_{AB}(U_A \otimes U_B)^\dagger \,\|\, \sigma_{AB}\bigr) \;\ge\; S(U_A \rho_A U_A^\dagger \,\|\, \sigma_A) + S(U_B \rho_B U_B^\dagger \,\|\, \sigma_B).
+  \]
+\end{itemize}
+Clearly, either Conjecture~(B) or Conjecture~(C) implies Conjecture~(A), since $H(\lambda^\downarrow(\rho_A)\|\lambda^\uparrow(\sigma_A)) \ge H(\lambda^\downarrow(\rho_A)\|\lambda^\downarrow(\sigma_A))$ and $\cU(\cH_A) \otimes \cU(\cH_B) \subset \cU(\cH_{AB})$. Unitary-orbit optimization of quantum divergences remains an active research direction \cite{ZhangFei2014,Bhatia1997}.
+
+\subsection{Summary of Main Theorems}
+
+We settle Conjectures~(A), (B), and (C) completely in every finite dimension and replace them with a sharp, exact multipartite theory. For any $k \ge 2$ and dimension tuple $(d_1,\dots,d_k) \in \Z_{\ge 2}^k$ with $D = \prod_{r=1}^k d_r$, define the rational constant
+\begin{equation}\label{eq:c-def}
+c(d_1,\dots,d_k) := \frac{1 - 1/D}{\sum_{r=1}^k (1 - 1/d_r)}.
+\end{equation}
+In the bipartite case $(d_1, d_2) = (m, n)$, this simplifies to
+\begin{equation}\label{eq:c-bip}
+c_{m,n} := c(m,n) = \frac{mn - 1}{2mn - m - n} \in \left(\frac{1}{2}, \frac{3}{4}\right],
+\end{equation}
+taking values $c_{2,2} = 3/4$, $c_{2,3} = 5/7$, $c_{3,3} = 2/3$, $c_{2,4} = 7/10$, and $c_{4,4} = 5/8$. In general, $c(d_1,\dots,d_k)$ satisfies the strict bounds $\frac{1}{k} < c(d_1,\dots,d_k) \le \frac{2^k - 1}{k 2^{k-1}} < 1$.
+
+\begin{theorem}[Complete All-Dimension Refutation and Unbounded Deficit]\label{thm:refutation}
+For every $k \ge 2$ and every $(d_1,\dots,d_k) \in \Z_{\ge 2}^k$ ($D = \prod_{r=1}^k d_r$), consider $\rho = I_D / D$ and the full-rank classical isotropic-product reference family
+\begin{equation}\label{eq:iso-family}
+\sigma(\varepsilon) := \bigl(1 - (D - 1)\varepsilon\bigr) |0\cdots 0\rangle\langle 0\cdots 0| + \varepsilon\bigl(I_D - |0\cdots 0\rangle\langle 0\cdots 0|\bigr), \qquad 0 < \varepsilon < \frac{1}{D}.
+\end{equation}
+For every $U \in \cU(\cH)$ and $U_r \in \cU(\cH_r)$, the states $U \rho U^\dagger = I_D / D$ and $U_r \rho_r U_r^\dagger = I_{d_r}/d_r$ are invariant, and the exact $k$-partite optimal deficit satisfies
+\begin{align}
+\Delta_{\mathrm{opt}}\!\left(\frac{I_D}{D}, \sigma(\varepsilon)\right)
+&:= S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma(\varepsilon)\right) - \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r(\varepsilon)\right) \nonumber\\
+&= -\left[\sum_{r=1}^k \left(1 - \frac{1}{d_r}\right) - \left(1 - \frac{1}{D}\right)\right] \ln\frac{1}{\varepsilon} \nonumber\\
+&\quad + \sum_{r=1}^k \left(1 - \frac{1}{d_r}\right) \ln\frac{D}{d_r} + O(\varepsilon) \;\xrightarrow{\;\varepsilon \to 0^+\;}\; -\infty.\label{eq:deficit-blowup}
+\end{align}
+In particular, for every bipartite dimension pair $(m, n)$ with $m, n \ge 2$, Conjectures~(A), (B), and (C) of \cite{ZhangWuFei2013,ZhangHeTao2014} all fail, and
+\[
+\inf_{\rho_{AB} \in \cD(\C^m \otimes \C^n),\;\sigma_{AB} \in \cD_{++}(\C^m \otimes \C^n)} \Delta_{\mathrm{opt}}(\rho_{AB}, \sigma_{AB}) = -\infty.
+\]
+For two qubits ($m = n = 2$) at $\varepsilon = 1/10$, i.e.\ $\sigma_{AB} = \diag(7/10, 1/10, 1/10, 1/10)$ with marginals $\sigma_A = \sigma_B = \diag(4/5, 1/5)$, one has the exact rational violation
+\[
+\Delta_{\mathrm{opt}}\!\left(\frac{I_4}{4}, \sigma_{AB}\right) = \frac{1}{4}\ln\frac{4096}{4375} \in \bigl[-0.016473908019,\; -0.016473908018\bigr] \text{ nats}
+\]
+(equivalently $-0.023766825402 \le \Delta_{\mathrm{opt}}/\ln 2 \le -0.023766825401$ bits).
+\end{theorem}
+
+The divergence \eqref{eq:deficit-blowup} also yields the asymptotic upper bound $c(d_1,\dots,d_k)$ on any multiplicative super-additivity constant. Our second main theorem shows that this exact rational bound is globally valid for all full-rank multipartite density matrices.
+
+\begin{theorem}[Sharp Multipartite Quantum Determinant Inequality]\label{thm:det-ineq}
+For every $k \ge 2$, every $(d_1,\dots,d_k) \in \Z_{\ge 2}^k$ ($D = \prod_{r=1}^k d_r$), and every $\sigma \in \cD_{++}(\bigotimes_{r=1}^k \C^{d_r})$ with single-site marginals $\sigma_r = \Tr_{\neq r} \sigma$,
+\begin{equation}\label{eq:det-relent}
+S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right) \;\ge\; c(d_1,\dots,d_k) \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right),
+\end{equation}
+or equivalently, in matrix-determinant form,
+\begin{equation}\label{eq:det-form}
+\bigl(\det \sigma\bigr)^{\frac{1}{D}} \;\le\; D^{c(d_1,\dots,d_k) - 1} \left(\prod_{r=1}^k \bigl(\det \sigma_r\bigr)^{\frac{1}{d_r}}\right)^{c(d_1,\dots,d_k)}.
+\end{equation}
+Equality holds in \eqref{eq:det-relent} and \eqref{eq:det-form} if and only if $\sigma = I_D / D$. Moreover, the constant $c(d_1,\dots,d_k)$ is sharp: on the family \eqref{eq:iso-family},
+\[
+\lim_{\varepsilon \to 0^+} \frac{S(I_D/D \,\|\, \sigma(\varepsilon))}{\sum_{r=1}^k S(I_{d_r}/d_r \,\|\, \sigma_r(\varepsilon))} = c(d_1,\dots,d_k).
+\]
+\end{theorem}
+
+Remarkably, Theorem~\ref{thm:det-ineq} lifts immediately to \emph{arbitrary} states $\rho \in \cD(\cH)$ under both local and global unitary orbits via exact finite averaging over the discrete Weyl-Heisenberg unitary $1$-design, revealing a strict jump over the fixed-basis constant $1/k$.
+
+\begin{theorem}[Sharp Multipartite Unitary-Orbit Super-Additivity and Constant Hierarchy]\label{thm:unitary-lift}
+Let $k \ge 2$, $(d_1,\dots,d_k) \in \Z_{\ge 2}^k$, $D = \prod_{r=1}^k d_r$, $c = c(d_1,\dots,d_k)$, $\rho \in \cD(\cH)$, and $\sigma \in \cD_{++}(\cH)$. Denote by $I_{\mathrm{tot}}(\rho) := \sum_{r=1}^k H(\rho_r) - H(\rho) \ge 0$ the quantum total correlation of $\rho$, and let $\cW := \cW_{d_1} \times \cdots \times \cW_{d_k}$ be the discrete local Weyl-Heisenberg unitary $1$-design of cardinality $D^2$ (Section~\ref{sec:unitary-lift}).
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item \textbf{Exact Local-Unitary Averaging Identity and Existence:} The uniform average over $\cW$ (and identically over Haar measure on $\prod_{r=1}^k \cU(\C^{d_r})$) satisfies
+  \begin{align}
+  &\frac{1}{D^2} \sum_{(U_1,\dots,U_k) \in \cW} \left[ S\!\left(\Bigl(\bigotimes_{r=1}^k U_r\Bigr) \rho \Bigl(\bigotimes_{r=1}^k U_r\Bigr)^\dagger \,\middle\|\, \sigma\right) - c \sum_{r=1}^k S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) \right] \nonumber\\
+  &\qquad = (1 - c)\bigl(\ln D - H(\rho)\bigr) + c\, I_{\mathrm{tot}}(\rho) + \left[ S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right) - c \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right) \right] \;\ge\; 0.\label{eq:wh-avg}
+  \end{align}
+  In particular, there exist local Weyl-Heisenberg unitaries $(U_1,\dots,U_k) \in \cW$ such that
+  \begin{align}
+  S\!\left(\Bigl(\bigotimes_{r=1}^k U_r\Bigr) \rho \Bigl(\bigotimes_{r=1}^k U_r\Bigr)^\dagger \,\middle\|\, \sigma\right)
+  &\;\ge\; c \sum_{r=1}^k S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) \nonumber\\
+  &\quad + (1 - c)\bigl(\ln D - H(\rho)\bigr) + c\, I_{\mathrm{tot}}(\rho).\label{eq:lu-ineq}
+  \end{align}
+  \item \textbf{Global-Unitary Orbit Inequality and Rigidity:} One has
+  \begin{align}
+  \max_{U \in \cU(\cH)} S(U \rho U^\dagger \,\|\, \sigma)
+  &\;\ge\; c \sum_{r=1}^k \min_{U_r \in \cU(\cH_r)} S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) \nonumber\\
+  &\quad + (1 - c)\bigl(\ln D - H(\rho)\bigr) + c\, I_{\mathrm{tot}}(\rho),\label{eq:gu-ineq}
+  \end{align}
+  with equality in $\max_U S(U\rho U^\dagger\|\sigma) \ge c \sum_{r=1}^k \min_{U_r} S(U_r \rho_r U_r^\dagger\|\sigma_r)$ if and only if $\rho = \sigma = I_D / D$.
+  \item \textbf{Sharp Constant Hierarchy:} Without unitaries, data processing gives the bound $S(\rho\|\sigma) \ge \frac{1}{k}\sum_{r=1}^k S(\rho_r\|\sigma_r)$ with sharp constant $C_{\mathrm{none}}^*(d_1,\dots,d_k) = 1/k$. Under both local and global unitary optimization, the sharp constant jumps strictly to
+  \[
+  C_{\mathrm{none}}^*(d_1,\dots,d_k) = \frac{1}{k} \;<\; C_{\mathrm{LU}}^*(d_1,\dots,d_k) = C_{\mathrm{GU}}^*(d_1,\dots,d_k) = c(d_1,\dots,d_k) \;<\; 1.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Restricting to pure bipartite states uncovers a crisp dimensional phase transition between $\min(m,n) = 2$ and $\min(m,n) \ge 3$.
+
+\begin{theorem}[Exact Pure-State Dimensional Dichotomy]\label{thm:pure-dichotomy}
+Let $m, n \ge 2$, $r := \min(m, n)$, and $c_{\mathrm{pure}}(r) := \frac{r}{2(r - 1)} \in (\frac{1}{2}, 1]$. For every pure bipartite state $\rho_{AB} = |\Psi\rangle\langle\Psi| \in \cD(\C^m \otimes \C^n)$ and every $\sigma_{AB} \in \cD_{++}(\C^m \otimes \C^n)$,
+\begin{align}
+\max_{U_{AB} \in \cU(\C^m \otimes \C^n)} S(U_{AB}\rho_{AB}U_{AB}^\dagger \,\|\, \sigma_{AB})
+&\;\ge\; c_{\mathrm{pure}}(r) \Bigl( \min_{U_A} S(U_A \rho_A U_A^\dagger \,\|\, \sigma_A) + \min_{U_B} S(U_B \rho_B U_B^\dagger \,\|\, \sigma_B) \Bigr) \nonumber\\
+&\quad + \frac{r}{r - 1} H(\rho_A) + \frac{r - 2}{2(r - 1)} \ln(mn).\label{eq:pure-master}
+\end{align}
+Consequently:
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item If $\min(m, n) = 2$ (including all two-qubit and qubit-qudit systems), then $c_{\mathrm{pure}}(2) = 1$ and Conjecture~(A) holds unconditionally for all pure states: $\Delta_{\mathrm{opt}}(|\Psi\rangle\langle\Psi|, \sigma_{AB}) \ge 2 H(\rho_A) \ge 0$, with equality if and only if $|\Psi\rangle$ is a product state and $\sigma_{AB} = I_{mn}/(mn)$.
+  \item If $m, n \ge 3$ ($r \ge 3$), then Conjecture~(A) fails even for pure states, with unbounded deficit $\inf\{\Delta_{\mathrm{opt}}(\rho_{AB}, \sigma_{AB}) : \rho_{AB} \text{ pure},\; \sigma_{AB} > 0\} = -\infty$. Moreover, $c_{\mathrm{pure}}(r) = \frac{r}{2(r - 1)} > c_{m,n}$ is sharp, achieved asymptotically by the maximally entangled state $|\Phi_r^+\rangle = r^{-1/2}\sum_{j=0}^{r-1}|jj\rangle$ paired with $\sigma(\varepsilon)$ from \eqref{eq:iso-family}. For $m = n = 3$ at $\varepsilon = 10^{-5}$, one has the explicit rational violation
+  \begin{align*}
+  \Delta_{\mathrm{opt}}\bigl(|\Phi_3^+\rangle\langle\Phi_3^+|, \sigma(10^{-5})\bigr)
+  &= \frac{1}{3}\ln\frac{147604785831441}{250000000000000} \\
+  &\in \bigl[-0.1756408607,\; -0.1756408606\bigr] \text{ nats}.
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+Finally, we explain both the positive regimes where unmodified super-additivity holds and the geometric reason why random sampling over $10^6$ two-qubit pairs in \cite{ZhangHeTao2014} did not encounter a counterexample.
+
+\begin{theorem}[Positive Regimes, Local Quadratic Super-Additivity, and Exact Two-Qubit Phase Boundary]\label{thm:positive-boundary}
+Let $k \ge 2$ and $(d_1,\dots,d_k) \in \Z_{\ge 2}^k$ ($D = \prod_{r=1}^k d_r$).
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item \textbf{Product Reference States:} If $\sigma = \bigotimes_{r=1}^k \sigma_r \in \cD_{++}(\cH)$, then choosing local unitaries $U_r \in \cU(\C^{d_r})$ that co-diagonalize $U_r \rho_r U_r^\dagger$ with $\sigma_r$ in matching eigenvalue order achieves exact local-unitary super-additivity:
+  \[
+  S\!\left(\Bigl(\bigotimes_{r=1}^k U_r\Bigr)\rho\Bigl(\bigotimes_{r=1}^k U_r\Bigr)^\dagger \,\middle\|\, \bigotimes_{r=1}^k \sigma_r\right) = \sum_{r=1}^k S_{\min}(\rho_r \,\|\, \sigma_r) + I_{\mathrm{tot}}(\rho) \;\ge\; \sum_{r=1}^k S_{\min}(\rho_r \,\|\, \sigma_r).
+  \]
+  \item \textbf{Local Quadratic Super-Additivity Near $I_D / D$:} For any traceless Hermitian perturbation $H = H^\dagger$ ($\Tr H = 0$) with single-site marginals $H_r = \Tr_{\neq r} H$ and orthogonal pure-correlation component $H_{\mathrm{corr}} := H - \sum_{r=1}^k H_r \otimes (I_{\neq r}/D_r)$ ($D_r = D/d_r$), one has as $\eta \to 0$:
+  \begin{equation}\label{eq:quad-superadd}
+  S\!\left(\frac{I_D}{D}\,\middle\|\,\frac{I_D}{D} + \eta H\right) - \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\frac{I_{d_r}}{d_r} + \eta H_r\right) = \frac{D}{2}\eta^2 \Tr(H_{\mathrm{corr}}^2) + O(\eta^3) \;\ge\; 0,
+  \end{equation}
+  strictly positive at second order whenever $H_{\mathrm{corr}} \neq 0$.
+  \item \textbf{Exact Two-Qubit Isotropic Phase Boundary:} On the ray $\sigma_{AB}(\varepsilon) = (1-3\varepsilon)|00\rangle\langle 00| + \varepsilon(I_4 - |00\rangle\langle 00|)$ ($\varepsilon \in (0, 1/4)$) with $\rho_{AB} = I_4/4$, the sign of $\Delta_{\mathrm{opt}}(I_4/4, \sigma_{AB}(\varepsilon))$ coincides with that of the quintic polynomial
+  \[
+  g(\varepsilon) := 16\varepsilon(1 - 2\varepsilon)^4 - (1 - 3\varepsilon) = (4\varepsilon - 1)^2\bigl(16\varepsilon^3 - 24\varepsilon^2 + 11\varepsilon - 1\bigr).
+  \]
+  The cubic factor $q(\varepsilon) := 16\varepsilon^3 - 24\varepsilon^2 + 11\varepsilon - 1$ satisfies $q'(\varepsilon) \ge 2 > 0$ on $[0, 1/4]$ and admits a unique root $\varepsilon_c \in (0, 1/4)$, with certified rational enclosures
+  \[
+  \varepsilon_c \in \bigl[0.119655073298,\; 0.119655073299\bigr],
+  \qquad
+  \kappa_c := \frac{1 - 3\varepsilon_c}{\varepsilon_c} \in \bigl[5.35735562,\; 5.35735563\bigr].
+  \]
+  Thus $\Delta_{\mathrm{opt}}(I_4/4, \sigma_{AB}(\varepsilon)) < 0$ on $(0, \varepsilon_c)$ and $\Delta_{\mathrm{opt}}(I_4/4, \sigma_{AB}(\varepsilon)) > 0$ on $(\varepsilon_c, 1/4)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Panel (a): Two-qubit isotropic ray
+  \begin{scope}[xshift=0cm]
+    \draw[->] (0,0) -- (6.2,0) node[right,font=\small] {$\varepsilon$};
+    \draw[->] (0,-1.8) -- (0,1.9) node[above,font=\small] {$\Delta_{\mathrm{opt}}(I_4/4,\sigma(\varepsilon))$};
+    % Shaded violation region (0, eps_c)
+    \fill[red!10] (0,-1.6) rectangle (2.87,0);
+    \fill[green!10] (2.87,0) rectangle (6.0,1.2);
+    % Axis ticks: scale x = 24 * eps (so eps=0.25 -> x=6.0), y = 30 * Delta (clipped)
+    \draw (2.4,0.08) -- (2.4,-0.08) node[below,font=\scriptsize] {$0.10$};
+    \draw (2.87,0.08) -- (2.87,-0.08) node[below,font=\scriptsize,xshift=4pt] {$\varepsilon_c$};
+    \draw (4.8,0.08) -- (4.8,-0.08) node[below,font=\scriptsize] {$0.20$};
+    \draw (6.0,0.08) -- (6.0,-0.08) node[below,font=\scriptsize] {$0.25$};
+    % Exact sampled points with x = 24*eps, y = 35*Delta:
+    \draw[thick,blue!75!black] plot[smooth] coordinates {
+      (1.88,-1.60)
+      (2.04,-1.255)
+      (2.22,-0.885)
+      (2.40,-0.577)
+      (2.64,-0.245)
+      (2.872,0.0)
+      (3.36,0.325)
+      (3.84,0.449)
+      (4.20,0.446)
+      (4.56,0.382)
+      (5.04,0.239)
+      (5.52,0.082)
+      (6.00,0.0)
+    };
+    % Mark witness at eps=0.10
+    \fill[red!80!black] (2.40,-0.577) circle (2.2pt);
+    \node[right,font=\scriptsize,red!75!black] at (2.45,-0.92) {$\varepsilon=\tfrac{1}{10}$ ($\Delta \approx -0.0165$)};
+    \draw[->,red!75!black,thin] (2.95,-0.78) -- (2.46,-0.61);
+    % Mark eps_c
+    \fill[black] (2.872,0) circle (2pt);
+    \fill[black] (6.0,0) circle (2pt);
+    \node[font=\scriptsize,red!65!black] at (1.15,-0.32) {Violation};
+    \node[font=\scriptsize,green!50!black] at (4.5,0.95) {Quadratic $\Delta>0$};
+    \node[font=\small\bfseries] at (3.0,-2.15) {(a) Two-qubit isotropic phase transition};
+  \end{scope}
+
+  % Panel (b): Constant hierarchy across d x d
+  \begin{scope}[xshift=8.0cm]
+    \draw[->] (0,0) -- (6.0,0) node[right,font=\small] {$d$};
+    \draw[->] (0,0) -- (0,3.5) node[above,font=\small] {Sharp constant $C^*$};
+    % y scale: y = 3.0 * (C - 0.35) / 0.65 -> better: y = 5*(C - 0.4) so 0.5->0.5, 0.75->1.75, 1.0->3.0!
+    \draw[dashed,gray] (0,3.0) -- (5.6,3.0) node[right,font=\scriptsize] {$1$};
+    \draw[dashed,gray] (0,0.5) -- (5.6,0.5) node[right,font=\scriptsize] {$\tfrac{1}{2}$};
+    \foreach \val/\lbl in {0.5/0.50, 1.75/0.75, 3.0/1.00} {
+      \draw (0.08,\val) -- (-0.08,\val) node[left,font=\scriptsize] {\lbl};
+    }
+    \foreach \d/\x in {2/0.8, 3/1.9, 4/3.0, 5/4.1, 6/5.2} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below,font=\scriptsize] {\d};
+    }
+    % Pure state c_pure(d) = d / (2(d-1)):
+    % d=2: 1.00 -> y=3.00
+    % d=3: 0.75 -> y=1.75
+    % d=4: 0.6667 -> y=1.333
+    % d=5: 0.625 -> y=1.125
+    % d=6: 0.60 -> y=1.00
+    \draw[thick,purple!80!black] (0.8,3.00) -- (1.9,1.75) -- (3.0,1.333) -- (4.1,1.125) -- (5.2,1.00);
+    \foreach \x/\y in {0.8/3.00, 1.9/1.75, 3.0/1.333, 4.1/1.125, 5.2/1.00} {
+      \fill[purple!80!black] (\x,\y) circle (2.2pt);
+    }
+    \node[above right,font=\scriptsize,purple!80!black] at (1.95,1.82) {$c_{\mathrm{pure}}(d) = \frac{d}{2(d-1)}$};
+
+    % General unitary c_{d,d} = (d+1)/(2d):
+    % d=2: 0.75 -> y=1.75
+    % d=3: 0.6667 -> y=1.333
+    % d=4: 0.625 -> y=1.125
+    % d=5: 0.60 -> y=1.00
+    % d=6: 0.5833 -> y=0.917
+    \draw[thick,blue!75!black] (0.8,1.75) -- (1.9,1.333) -- (3.0,1.125) -- (4.1,1.00) -- (5.2,0.917);
+    \foreach \x/\y in {0.8/1.75, 1.9/1.333, 3.0/1.125, 4.1/1.00, 5.2/0.917} {
+      \fill[blue!75!black] (\x,\y) ++(-1.8pt,-1.8pt) rectangle ++(3.6pt,3.6pt);
+    }
+    \node[below,font=\scriptsize,blue!75!black] at (3.2,0.95) {$c_{d,d} = \frac{d+1}{2d}$};
+
+    % Fixed basis 1/2:
+    \draw[thick,orange!85!black] (0.8,0.5) -- (5.2,0.5);
+    \node[below,font=\scriptsize,orange!80!black] at (3.0,0.45) {$C_{\mathrm{none}}^* = \frac{1}{2}$};
+    \node[font=\small\bfseries] at (2.8,-0.65) {(b) Sharp constants on $\C^d \otimes \C^d$};
+  \end{scope}
+\end{tikzpicture}
+\caption{\textbf{(a)} Optimal unitary-orbit deficit $\Delta_{\mathrm{opt}}(I_4/4, \sigma_{AB}(\varepsilon))$ along the two-qubit isotropic-product ray $\varepsilon \in (0, 1/4)$, showing the violation interval $(0, \varepsilon_c)$ with explicit witness $\varepsilon = 1/10$ and the locally positive quadratic basin $(\varepsilon_c, 1/4)$. \textbf{(b)} Strict separation of sharp super-additivity constants on $\C^d \otimes \C^d$: fixed-basis $C_{\mathrm{none}}^* = 1/2$, local and global unitary-orbit $c_{d,d} = (d+1)/(2d)$, and pure-state $c_{\mathrm{pure}}(d) = d/(2(d-1))$.}
+\label{fig:phase-hierarchy}
+\end{figure}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:refutation} proves Theorem~\ref{thm:refutation}. Section~\ref{sec:determinant} proves Theorem~\ref{thm:det-ineq} via the three-term weighted AM-GM kernel, Lagrangian duality, Hadamard pinching, and the exact $k$-partite telescoping induction. Section~\ref{sec:unitary-lift} proves Theorem~\ref{thm:unitary-lift} using Weyl-Heisenberg averaging and fixed-basis sharpness. Section~\ref{sec:pure} proves Theorem~\ref{thm:pure-dichotomy}. Section~\ref{sec:positive} proves Theorem~\ref{thm:positive-boundary}. Section~\ref{sec:verification} documents our machine-checked verification layers (including an explicit Theorem-to-Lean scope map), and Appendix~\ref{app:certs} collects all exact rational certificates and numerical bounds.
+
+\section{All-Dimension Refutation and Unbounded Deficit}\label{sec:refutation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:refutation}]
+Fix $k \ge 2$ and dimensions $d_1,\dots,d_k \ge 2$ with $D = \prod_{r=1}^k d_r$ and $D_r = D / d_r \ge 2$. Let $\rho = I_D / D$ and let $\sigma(\varepsilon)$ be given by \eqref{eq:iso-family} for $0 < \varepsilon < 1/D$. Since $1 - (D - 1)\varepsilon > \varepsilon > 0$, the matrix $\sigma(\varepsilon)$ is strictly positive definite and has trace $1 - (D - 1)\varepsilon + (D - 1)\varepsilon = 1$, so $\sigma(\varepsilon) \in \cD_{++}(\cH)$.
+
+For every $U \in \cU(\cH)$ and every $U_r \in \cU(\cH_r)$, we have $U (I_D / D) U^\dagger = I_D / D$ and $U_r (I_{d_r}/d_r) U_r^\dagger = I_{d_r}/d_r$. Hence the relative entropies on all unitary orbits are constant:
+\begin{align*}
+S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma(\varepsilon)\right)
+&= -\ln D - \frac{1}{D}\ln\bigl(1 - (D - 1)\varepsilon\bigr) - \frac{D - 1}{D}\ln \varepsilon \\
+&= \left(1 - \frac{1}{D}\right)\ln\frac{1}{\varepsilon} - \ln D - \frac{1}{D}\ln\bigl(1 - (D - 1)\varepsilon\bigr).
+\end{align*}
+Tracing out all subsystems other than $r$ sums over $D_r$ diagonal entries for each basis state $|j\rangle\langle j|$ of $\cH_r$. For $j = 0$, one entry equals $1 - (D - 1)\varepsilon$ and the remaining $D_r - 1$ entries equal $\varepsilon$, giving eigenvalue
+\[
+1 - (D - 1)\varepsilon + (D_r - 1)\varepsilon = 1 - (D - D_r)\varepsilon = 1 - (d_r - 1)D_r \varepsilon.
+\]
+For each of the $d_r - 1$ basis states $j \in \{1,\dots,d_r - 1\}$, all $D_r$ summed entries equal $\varepsilon$, giving eigenvalue $D_r \varepsilon$. Thus each marginal $\sigma_r(\varepsilon) \in \cD_{++}(\C^{d_r})$ satisfies
+\begin{align*}
+S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r(\varepsilon)\right)
+&= -\ln d_r - \frac{1}{d_r}\ln\bigl(1 - (d_r - 1)D_r \varepsilon\bigr) - \frac{d_r - 1}{d_r}\ln(D_r \varepsilon) \\
+&= \left(1 - \frac{1}{d_r}\right)\ln\frac{1}{\varepsilon} - \ln d_r - \left(1 - \frac{1}{d_r}\right)\ln D_r - \frac{1}{d_r}\ln\bigl(1 - (d_r - 1)D_r \varepsilon\bigr).
+\end{align*}
+Summing over $r = 1,\dots,k$ and using $\sum_{r=1}^k \ln d_r = \ln D$, the $-\ln D$ terms cancel identically, yielding the exact closed formula
+\begin{align}
+\Delta_{\mathrm{opt}}\!\left(\frac{I_D}{D}, \sigma(\varepsilon)\right)
+&= -\left[\sum_{r=1}^k\left(1 - \frac{1}{d_r}\right) - \left(1 - \frac{1}{D}\right)\right]\ln\frac{1}{\varepsilon} + \sum_{r=1}^k \left(1 - \frac{1}{d_r}\right)\ln\frac{D}{d_r} \nonumber\\
+&\quad - \frac{1}{D}\ln\bigl(1 - (D - 1)\varepsilon\bigr) + \sum_{r=1}^k \frac{1}{d_r}\ln\bigl(1 - (d_r - 1)D_r \varepsilon\bigr).\label{eq:exact-iso-delta}
+\end{align}
+To confirm that the coefficient of $\ln(1/\varepsilon)$ is strictly negative, we verify the strict union bound
+\begin{equation}\label{eq:strict-union}
+\sum_{r=1}^k \left(1 - \frac{1}{d_r}\right) \;>\; 1 - \frac{1}{D} = 1 - \prod_{r=1}^k \frac{1}{d_r}
+\qquad (\forall k \ge 2,\; d_1,\dots,d_k \ge 2).
+\end{equation}
+Indeed, for $k = 2$, $(1 - 1/d_1) + (1 - 1/d_2) - (1 - 1/(d_1 d_2)) = (1 - 1/d_1)(1 - 1/d_2) > 0$; inductively, if \eqref{eq:strict-union} holds for $k - 1$ factors with product $P = \prod_{r=1}^{k-1} d_r$, then
+\[
+\sum_{r=1}^k \left(1 - \frac{1}{d_r}\right) > \left(1 - \frac{1}{P}\right) + \left(1 - \frac{1}{d_k}\right) = \left(1 - \frac{1}{P d_k}\right) + \left(1 - \frac{1}{P}\right)\left(1 - \frac{1}{d_k}\right) > 1 - \frac{1}{D}.
+\]
+Because the final two logarithmic terms in \eqref{eq:exact-iso-delta} are $O(\varepsilon)$ as $\varepsilon \to 0^+$, equation \eqref{eq:deficit-blowup} follows immediately, and $\Delta_{\mathrm{opt}}(I_D/D, \sigma(\varepsilon)) \to -\infty$ as $\varepsilon \to 0^+$.
+
+In the bipartite case $k = 2$, $(d_1,d_2) = (m,n)$, the unitary invariance of $I_{mn}/(mn)$, $I_m/m$, and $I_n/n$ means that for $\rho_{AB} = I_{mn}/(mn)$ all three conjectured quantities in Conjectures~(A), (B), and (C) of \cite{ZhangWuFei2013,ZhangHeTao2014} reduce identically to $\Delta_{\mathrm{opt}}(I_{mn}/(mn), \sigma(\varepsilon))$. Hence all three conjectures fail in every bipartite dimension $(m, n)$ with $m, n \ge 2$, and the infimum is $-\infty$.
+
+Finally, specializing to $m = n = 2$ and $\varepsilon = 1/10$ gives $\sigma_{AB} = \diag(7/10, 1/10, 1/10, 1/10)$ and $\sigma_A = \sigma_B = \diag(4/5, 1/5)$, so $\det \sigma_{AB} = 7/10^4$, $\det \sigma_A = \det \sigma_B = 4/25$, and
+\[
+\Delta_{\mathrm{opt}}\!\left(\frac{I_4}{4}, \sigma_{AB}\right)
+= \frac{1}{4}\ln\frac{(\det \sigma_A)^2 (\det \sigma_B)^2}{\det \sigma_{AB}}
+= \frac{1}{4}\ln\frac{(4/25)^4}{7/10^4}
+= \frac{1}{4}\ln\frac{256 \cdot 10^4}{7 \cdot 390625}
+= \frac{1}{4}\ln\frac{4096}{4375} < 0.
+\]
+The exact rational logarithm enclosure (verified in \texttt{verify\_zero\_float.py}) gives
+\begin{align*}
+\frac{1}{4}\ln\frac{4096}{4375} &\in \bigl[-0.016473908019,\; -0.016473908018\bigr]\text{ nats}, \\
+\frac{1}{4}\log_2\frac{4096}{4375} &\in \bigl[-0.023766825402,\; -0.023766825401\bigr]\text{ bits}.
+\end{align*}
+\end{proof}
+
+\section{The Sharp Multipartite Quantum Determinant Inequality}\label{sec:determinant}
+
+We now prove Theorem~\ref{thm:det-ineq} in two stages: first the bipartite base case $k = 2$ via a completely elementary three-term weighted AM-GM kernel and Lagrangian duality, and then the exact $k$-partite lift for all $k \ge 3$ via a telescoping weighted average over single-site bipartitions.
+
+\subsection{Bipartite Pointwise Weighted AM-GM Kernel and Classical Duality}
+
+Fix integers $m, n \ge 2$, and recall $c = c_{m,n} = \frac{mn - 1}{2mn - m - n}$. Define the positive rational weights
+\begin{equation}\label{eq:kappas}
+\kappa_A := \frac{m - 1}{2mn - m - n} > 0,
+\qquad
+\kappa_B := \frac{n - 1}{2mn - m - n} > 0.
+\end{equation}
+Direct rational arithmetic (formally verified for all $m, n \ge 2$ in Lean 4) yields the identities
+\begin{align}
+\kappa_A n + \kappa_B m &= 1, &
+\kappa_A n + \kappa_B &= \kappa_B m + \kappa_A = c, \nonumber\\
+\kappa_A + \kappa_B &= 2c - 1, &
+\kappa_A(n - 1) &= \kappa_B(m - 1) = 1 - c,\label{eq:kappa-identities}
+\end{align}
+together with
+\begin{equation}\label{eq:corner-one}
+c(m + n) - mn(2c - 1) = 1.
+\end{equation}
+
+\begin{lemma}[Pointwise Weighted AM-GM Kernel]\label{lem:kernel}
+For all integers $m, n \ge 2$ and all real numbers $u \in (0, m)$ and $v \in (0, n)$, we have
+\[
+\frac{c}{u} + \frac{c}{v} - (2c - 1) \;>\; \frac{1}{mn} \;>\; 0,
+\]
+and the pointwise logarithmic inequality
+\begin{equation}\label{eq:kernel-ineq}
+\ln\!\left(\frac{c}{u} + \frac{c}{v} - (2c - 1)\right) + c\ln u + c\ln v \;\ge\; -\kappa_A(v - 1)\ln u - \kappa_B(u - 1)\ln v,
+\end{equation}
+with equality if and only if $u = 1$ and $v = 1$.
+\end{lemma}
+
+\begin{proof}
+Since $0 < u < m$ and $0 < v < n$, we have $1/u > 1/m$ and $1/v > 1/n$, so by \eqref{eq:corner-one},
+\[
+\frac{c}{u} + \frac{c}{v} - (2c - 1) \;>\; \frac{c}{m} + \frac{c}{n} - (2c - 1) = \frac{c(m + n) - mn(2c - 1)}{mn} = \frac{1}{mn} > 0.
+\]
+Define three strictly positive numbers depending on $(u, v) \in (0, m) \times (0, n)$:
+\[
+w_1 := \kappa_A(n - v) > 0, \qquad w_2 := \kappa_B(m - u) > 0, \qquad w_0 := \kappa_A v + \kappa_B u > 0.
+\]
+By \eqref{eq:kappa-identities}, these form a strictly positive probability distribution:
+\[
+w_0 + w_1 + w_2 = \kappa_A n + \kappa_B m = 1.
+\]
+Moreover, expanding $w_1 u + w_2 v + w_0 \cdot 1$ and substituting \eqref{eq:kappa-identities} yields the exact algebraic identity
+\begin{align}
+w_1 u + w_2 v + w_0 \cdot 1
+&= \kappa_A(n - v)u + \kappa_B(m - u)v + \kappa_A v + \kappa_B u \nonumber\\
+&= (\kappa_A n + \kappa_B)u + (\kappa_B m + \kappa_A)v - (\kappa_A + \kappa_B)uv \nonumber\\
+&= c u + c v - (2c - 1)uv.\label{eq:magic-amgm-id}
+\end{align}
+Applying the weighted arithmetic-geometric mean inequality to the three strictly positive numbers $(u, v, 1)$ with strictly positive weights $(w_1, w_2, w_0)$ gives
+\[
+c u + c v - (2c - 1)uv = w_1 u + w_2 v + w_0 \cdot 1 \;\ge\; u^{w_1} v^{w_2} \cdot 1^{w_0},
+\]
+with equality if and only if $u = v = 1$ (since $w_0, w_1, w_2 > 0$). Taking logarithms and subtracting $\ln(uv) = \ln u + \ln v$ from both sides gives
+\[
+\ln\!\left(\frac{c}{u} + \frac{c}{v} - (2c - 1)\right) \;\ge\; (w_1 - 1)\ln u + (w_2 - 1)\ln v.
+\]
+By \eqref{eq:kappa-identities}, $1 - w_1 = 1 - \kappa_A(n - 1) + \kappa_A(v - 1) = c + \kappa_A(v - 1)$ and similarly $1 - w_2 = c + \kappa_B(u - 1)$. Substituting these into the preceding inequality yields \eqref{eq:kernel-ineq}, with equality if and only if $u = v = 1$.
+\end{proof}
+
+\begin{lemma}[Bipartite Classical Case via Lagrangian Duality]\label{lem:bip-classical}
+Let $m, n \ge 2$ and let $P = (p_{ij}) \in \R_{>0}^{m \times n}$ satisfy $\sum_{i=1}^m \sum_{j=1}^n p_{ij} = 1$, with row marginals $a_i = \sum_{j=1}^n p_{ij}$ and column marginals $b_j = \sum_{i=1}^m p_{ij}$. With $c = c_{m,n}$,
+\begin{equation}\label{eq:bip-cl}
+-\ln(mn) - \frac{1}{mn}\sum_{i=1}^m \sum_{j=1}^n \ln p_{ij}
+\;\ge\; c \left( -\ln m - \frac{1}{m}\sum_{i=1}^m \ln a_i - \ln n - \frac{1}{n}\sum_{j=1}^n \ln b_j \right),
+\end{equation}
+with equality if and only if $p_{ij} = \frac{1}{mn}$ for all $i, j$.
+\end{lemma}
+
+\begin{proof}
+Because $p_{ij} > 0$ for all $(i, j)$ and $m, n \ge 2$, each marginal satisfies $0 < a_i < 1$ and $0 < b_j < 1$. Set $u_i := m a_i \in (0, m)$ and $v_j := n b_j \in (0, n)$, so that
+\[
+\frac{1}{m}\sum_{i=1}^m u_i = 1, \qquad \frac{1}{n}\sum_{j=1}^n v_j = 1.
+\]
+Define the dual multipliers
+\[
+\lambda_{ij} := mn\left(\frac{c}{u_i} + \frac{c}{v_j} - (2c - 1)\right) = \frac{cn}{a_i} + \frac{cm}{b_j} - mn(2c - 1).
+\]
+By Lemma~\ref{lem:kernel}, $\lambda_{ij} > 1 > 0$ for every $(i, j)$. Moreover,
+\begin{align}
+\sum_{i=1}^m \sum_{j=1}^n p_{ij} \lambda_{ij}
+&= cn \sum_{i=1}^m \frac{1}{a_i}\sum_{j=1}^n p_{ij} + cm \sum_{j=1}^n \frac{1}{b_j}\sum_{i=1}^m p_{ij} - mn(2c - 1)\sum_{i,j} p_{ij} \nonumber\\
+&= cmn + cmn - mn(2c - 1) = mn.\label{eq:dual-sum}
+\end{align}
+Applying the elementary inequality $\ln t \le t - 1$ (valid for all $t > 0$, with equality if and only if $t = 1$) to $t = p_{ij}\lambda_{ij}$ and averaging over all $mn$ pairs $(i, j)$, equation \eqref{eq:dual-sum} yields
+\begin{equation}\label{eq:lagr-step}
+-\frac{1}{mn}\sum_{i,j} \ln p_{ij} \;\ge\; \frac{1}{mn}\sum_{i,j} \ln \lambda_{ij}
+= \ln(mn) + \frac{1}{mn}\sum_{i=1}^m \sum_{j=1}^n \ln\!\left(\frac{c}{u_i} + \frac{c}{v_j} - (2c - 1)\right),
+\end{equation}
+with equality if and only if $p_{ij}\lambda_{ij} = 1$ for all $i, j$.
+
+Now average \eqref{eq:kernel-ineq} from Lemma~\ref{lem:kernel} over all $(i, j) \in \{1,\dots,m\} \times \{1,\dots,n\}$. Since $\frac{1}{n}\sum_{j=1}^n (v_j - 1) = 0$ and $\frac{1}{m}\sum_{i=1}^m (u_i - 1) = 0$, the right-hand side vanishes identically:
+\begin{align*}
+&\frac{1}{mn}\sum_{i=1}^m \sum_{j=1}^n \bigl(-\kappa_A(v_j - 1)\ln u_i - \kappa_B(u_i - 1)\ln v_j\bigr) \\
+&\qquad = -\kappa_A\left(\frac{1}{m}\sum_i \ln u_i\right)\!\left(\frac{1}{n}\sum_j (v_j - 1)\right)
+  -\kappa_B\left(\frac{1}{n}\sum_j \ln v_j\right)\!\left(\frac{1}{m}\sum_i (u_i - 1)\right) = 0.
+\end{align*}
+Hence
+\begin{equation}\label{eq:avg-kernel}
+\frac{1}{mn}\sum_{i=1}^m \sum_{j=1}^n \ln\!\left(\frac{c}{u_i} + \frac{c}{v_j} - (2c - 1)\right)
++ \frac{c}{m}\sum_{i=1}^m \ln u_i + \frac{c}{n}\sum_{j=1}^n \ln v_j \;\ge\; 0,
+\end{equation}
+with equality if and only if $u_i = 1$ for all $i$ and $v_j = 1$ for all $j$. Substituting $\ln u_i = \ln m + \ln a_i$ and $\ln v_j = \ln n + \ln b_j$ into \eqref{eq:avg-kernel} and combining with \eqref{eq:lagr-step} gives
+\[
+-\ln(mn) - \frac{1}{mn}\sum_{i,j} \ln p_{ij} \;\ge\; -c\ln(mn) - \frac{c}{m}\sum_i \ln a_i - \frac{c}{n}\sum_j \ln b_j,
+\]
+which is \eqref{eq:bip-cl}. Equality holds if and only if both \eqref{eq:avg-kernel} and \eqref{eq:lagr-step} are tight, which forces $u_i = v_j = 1$, hence $\lambda_{ij} = mn$ and $p_{ij} = 1/\lambda_{ij} = 1/(mn)$ for all $i, j$.
+\end{proof}
+
+\subsection{Hadamard Pinching and Exact \texorpdfstring{$k$}{k}-Partite Telescoping Induction}
+
+\begin{proof}[Proof of Theorem~\ref{thm:det-ineq}]
+Note first that for any $\tau \in \cD_{++}(\C^d)$,
+\[
+S\!\left(\frac{I_d}{d}\,\middle\|\,\tau\right) = -\ln d - \frac{1}{d}\Tr(\ln \tau) = -\ln d - \frac{1}{d}\ln \det \tau,
+\]
+so \eqref{eq:det-relent} and \eqref{eq:det-form} are algebraically equivalent. Sharpness of $c(d_1,\dots,d_k)$ follows directly from the exact formulas in the proof of Theorem~\ref{thm:refutation} on the family \eqref{eq:iso-family}: as $\varepsilon \to 0^+$, $S(I_D/D \| \sigma(\varepsilon)) = (1 - 1/D)\ln(1/\varepsilon) + O(1)$ and $\sum_{r=1}^k S(I_{d_r}/d_r \| \sigma_r(\varepsilon)) = \sum_{r=1}^k (1 - 1/d_r)\ln(1/\varepsilon) + O(1)$.
+
+\textbf{Base case $k = 2$.} Let $\sigma_{AB} \in \cD_{++}(\C^m \otimes \C^n)$. Choose orthonormal eigenbases $\{|i\rangle_A\}_{i=1}^m$ of $\sigma_A$ and $\{|j\rangle_B\}_{j=1}^n$ of $\sigma_B$, and set $p_{ij} := \langle i, j | \sigma_{AB} | i, j\rangle$. Since $\sigma_{AB} > 0$, we have $p_{ij} > 0$ for all $i, j$, $\sum_{i,j} p_{ij} = \Tr \sigma_{AB} = 1$, and the row and column sums are the eigenvalues of $\sigma_A$ and $\sigma_B$:
+\[
+a_i := \sum_{j=1}^n p_{ij} = \langle i | \sigma_A | i \rangle, \qquad b_j := \sum_{i=1}^m p_{ij} = \langle j | \sigma_B | j \rangle,
+\]
+so $\det \sigma_A = \prod_{i=1}^m a_i$ and $\det \sigma_B = \prod_{j=1}^n b_j$. By Hadamard's determinant inequality for the positive definite matrix $\sigma_{AB}$ in the orthonormal basis $\{|i, j\rangle\}$ \cite{Bhatia1997},
+\[
+\det \sigma_{AB} \;\le\; \prod_{i=1}^m \prod_{j=1}^n p_{ij},
+\]
+with equality if and only if $\sigma_{AB}$ is diagonal in $\{|i, j\rangle\}$. Taking $-\frac{1}{mn}\ln(\cdot) - \ln(mn)$ yields
+\[
+S\!\left(\frac{I_{mn}}{mn}\,\middle\|\,\sigma_{AB}\right) \;\ge\; -\ln(mn) - \frac{1}{mn}\sum_{i,j} \ln p_{ij}.
+\]
+Applying Lemma~\ref{lem:bip-classical} establishes \eqref{eq:det-relent} for $k = 2$. Equality holds if and only if $\sigma_{AB}$ is diagonal in $\{|i, j\rangle\}$ and $p_{ij} = 1/(mn)$ for all $i, j$, i.e.\ $\sigma_{AB} = I_{mn}/(mn)$.
+
+\textbf{Inductive step $k - 1 \Rightarrow k$ ($k \ge 3$).} Assume Theorem~\ref{thm:det-ineq} holds for $k - 1$ subsystems, and let $\sigma \in \cD_{++}(\bigotimes_{r=1}^k \C^{d_r})$. Write
+\[
+M := 1 - \frac{1}{D}, \qquad u_r := 1 - \frac{1}{d_r}, \qquad \Sigma := \sum_{r=1}^k u_r, \qquad D_r := \frac{D}{d_r}, \qquad Y_r := 1 - \frac{1}{D_r} + u_r,
+\]
+so that $c(d_1,\dots,d_k) = M / \Sigma$. For each $r \in \{1,\dots,k\}$, let $A_r := \{1,\dots,k\} \setminus \{r\}$ (a $(k-1)$-partite system of total dimension $D_r \ge 4$) and let $\sigma_{A_r} := \Tr_r \sigma \in \cD_{++}(\bigotimes_{s \neq r} \C^{d_s})$. Set
+\[
+c_r^{\mathrm{bip}} := c(D_r, d_r) = \frac{M}{Y_r}, \qquad \beta_r := c(d_{\neq r}) = \frac{1 - 1/D_r}{\Sigma - u_r} = \frac{Y_r - u_r}{\Sigma - u_r}.
+\]
+By the strict union bound \eqref{eq:strict-union} applied to the $k - 1 \ge 2$ subsystems in $A_r$, we have $\Sigma - u_r = \sum_{s \neq r} (1 - 1/d_s) > 1 - 1/D_r = Y_r - u_r$, whence $\Sigma - Y_r > 0$ and therefore $0 < \beta_r < 1$ strictly for every $r \in \{1,\dots,k\}$.
+
+Applying the bipartite base case to the bipartition $(A_r, \{r\})$ and then the $(k-1)$-partite induction hypothesis to $\sigma_{A_r}$ gives, for every $r \in \{1,\dots,k\}$,
+\begin{align}
+S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right)
+&\ge c_r^{\mathrm{bip}} \left[ S\!\left(\frac{I_{D_r}}{D_r}\,\middle\|\,\sigma_{A_r}\right) + S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right) \right] \nonumber\\
+&\ge c_r^{\mathrm{bip}} \left[ \beta_r \sum_{s \neq r} S\!\left(\frac{I_{d_s}}{d_s}\,\middle\|\,\sigma_s\right) + S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right) \right].\label{eq:bip-ind-r}
+\end{align}
+Now define strictly positive unnormalized weights
+\[
+w_r := \frac{1}{c_r^{\mathrm{bip}}(1 - \beta_r)} = \frac{Y_r}{M(1 - \beta_r)} > 0, \qquad W := \sum_{r=1}^k w_r > 0, \qquad \lambda_r := \frac{w_r}{W} > 0,
+\]
+so that $\sum_{r=1}^k \lambda_r = 1$. Taking the $\lambda_r$-weighted convex combination of \eqref{eq:bip-ind-r} over $r = 1,\dots,k$, the coefficient of $S(I_{d_s}/d_s \,\|\, \sigma_s)$ for each fixed $s \in \{1,\dots,k\}$ equals
+\begin{equation}\label{eq:coeff-s}
+\lambda_s c_s^{\mathrm{bip}} + \sum_{r \neq s} \lambda_r c_r^{\mathrm{bip}} \beta_r
+= \frac{1}{W}\left(\frac{1}{1 - \beta_s} + \sum_{r \neq s} \frac{\beta_r}{1 - \beta_r}\right)
+= \frac{1}{W}\left(1 + \sum_{r=1}^k \frac{\beta_r}{1 - \beta_r}\right),
+\end{equation}
+which is independent of $s$. To evaluate $W$, substitute $1 - \beta_r = \frac{\Sigma - Y_r}{\Sigma - u_r}$ and apply the elementary telescoping identity $Y_r(\Sigma - u_r) - \Sigma(Y_r - u_r) = u_r(\Sigma - Y_r)$:
+\[
+M w_r - \frac{\Sigma \beta_r}{1 - \beta_r}
+= \frac{Y_r(\Sigma - u_r) - \Sigma(Y_r - u_r)}{\Sigma - Y_r}
+= u_r.
+\]
+Summing over $r = 1,\dots,k$ gives
+\[
+M W - \Sigma \sum_{r=1}^k \frac{\beta_r}{1 - \beta_r} = \sum_{r=1}^k u_r = \Sigma,
+\qquad\text{so}\qquad
+\frac{1}{W}\left(1 + \sum_{r=1}^k \frac{\beta_r}{1 - \beta_r}\right) = \frac{M}{\Sigma} = c(d_1,\dots,d_k).
+\]
+Substituting this into \eqref{eq:coeff-s} proves \eqref{eq:det-relent} for $k$ subsystems. Finally, because $\lambda_1 > 0$ strictly, equality in \eqref{eq:det-relent} forces equality in the bipartite step \eqref{eq:bip-ind-r} for $r = 1$, which by the base case forces $\sigma = I_D/D$.
+\end{proof}
+
+\section{Weyl-Heisenberg Averaging and the Unitary-Orbit Constant Hierarchy}\label{sec:unitary-lift}
+
+For any integer $d \ge 2$, let $\omega_d := e^{2\pi i/d}$ and define the shift and clock unitaries on $\C^d$ by $X_d |j\rangle = |j + 1 \bmod d\rangle$ and $Z_d |j\rangle = \omega_d^j |j\rangle$ ($0 \le j \le d - 1$). The discrete Weyl-Heisenberg (generalized Pauli) set $\cW_d := \{X_d^a Z_d^b : 0 \le a, b \le d - 1\} \subset \cU(\C^d)$ has cardinality $d^2$ and forms an exact unitary $1$-design: for every matrix $A \in M_d(\C)$,
+\begin{equation}\label{eq:wh-1design}
+\frac{1}{d^2} \sum_{U \in \cW_d} U A U^\dagger = \frac{\Tr A}{d} I_d.
+\end{equation}
+Indeed, averaging $Z_d^b A Z_d^{-b}$ over $b = 0,\dots,d-1$ multiplies each $(j, l)$ entry by $\frac{1}{d}\sum_{b=0}^{d-1} \omega_d^{b(j-l)} = \delta_{jl}$, projecting $A$ onto its diagonal; averaging $X_d^a \diag(A_{00},\dots,A_{d-1,d-1}) X_d^{-a}$ over $a = 0,\dots,d-1$ then averages all diagonal entries cyclically to $(\Tr A / d) I_d$. Taking the product set $\cW = \cW_{d_1} \times \cdots \times \cW_{d_k}$ of size $D^2$ on $\cH = \bigotimes_{r=1}^k \C^{d_r}$, linearity on tensor products of matrix units gives immediately
+\begin{equation}\label{eq:wh-multi}
+\frac{1}{D^2} \sum_{(U_1,\dots,U_k) \in \cW} \Bigl(\bigotimes_{r=1}^k U_r\Bigr) \rho \Bigl(\bigotimes_{r=1}^k U_r\Bigr)^\dagger = \frac{I_D}{D}
+\qquad (\forall \rho \in \cD(\cH)).
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:unitary-lift}]
+\textbf{Part (a).} For any $U = \bigotimes_{r=1}^k U_r \in \cW$, unitary invariance of von Neumann entropy gives $H(U \rho U^\dagger) = H(\rho)$ and $H(U_r \rho_r U_r^\dagger) = H(\rho_r)$, while the reduced states satisfy $\Tr_{\neq r}(U \rho U^\dagger) = U_r \rho_r U_r^\dagger$. Using \eqref{eq:relent-def} and \eqref{eq:wh-multi}, the uniform average over $\cW$ satisfies
+\begin{align*}
+\frac{1}{D^2} \sum_{U \in \cW} S(U \rho U^\dagger \,\|\, \sigma)
+&= -H(\rho) - \Tr\!\left(\left(\frac{1}{D^2}\sum_{U \in \cW} U \rho U^\dagger\right) \ln \sigma\right) \\
+&= -H(\rho) - \frac{1}{D}\Tr(\ln \sigma)
+= \bigl(\ln D - H(\rho)\bigr) + S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right).
+\end{align*}
+Similarly, because each marginal average over $\cW$ factors through the uniform average over $\cW_{d_r}$ in \eqref{eq:wh-1design},
+\[
+\frac{1}{D^2} \sum_{(U_1,\dots,U_k) \in \cW} S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r)
+= \frac{1}{d_r^2} \sum_{U_r \in \cW_{d_r}} S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r)
+= \bigl(\ln d_r - H(\rho_r)\bigr) + S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right).
+\]
+The exact same identities hold for the Haar integral over $\prod_{r=1}^k \cU(\C^{d_r})$, since Haar twirling also satisfies $\int U_r A U_r^\dagger\, dU_r = (\Tr A / d_r) I_{d_r}$. Subtracting $c = c(d_1,\dots,d_k)$ times the sum over $r = 1,\dots,k$ from the joint average and using $\sum_{r=1}^k \ln d_r = \ln D$ gives
+\begin{align*}
+&\frac{1}{D^2}\sum_{U \in \cW} \left[ S(U \rho U^\dagger \,\|\, \sigma) - c \sum_{r=1}^k S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) \right] \\
+&\qquad = \bigl(\ln D - H(\rho)\bigr) - c\left(\ln D - \sum_{r=1}^k H(\rho_r)\right) + \left[ S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right) - c \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right) \right] \\
+&\qquad = (1 - c)\bigl(\ln D - H(\rho)\bigr) + c\left(\sum_{r=1}^k H(\rho_r) - H(\rho)\right) + \left[ S\!\left(\frac{I_D}{D}\,\middle\|\,\sigma\right) - c \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\sigma_r\right) \right].
+\end{align*}
+This establishes the exact identity \eqref{eq:wh-avg}. Every term on the right-hand side is nonnegative: $1 - c > 0$ by \eqref{eq:strict-union}, $\ln D - H(\rho) \ge 0$, $I_{\mathrm{tot}}(\rho) = \sum_{r=1}^k H(\rho_r) - H(\rho) = S(\rho \,\|\, \bigotimes_{r=1}^k \rho_r) \ge 0$ by subadditivity of von Neumann entropy (Klein's inequality), and the bracketed determinant term is nonnegative by Theorem~\ref{thm:det-ineq}. Since the maximum over the finite set $\cW$ is at least the average, there exists $(U_1,\dots,U_k) \in \cW$ satisfying \eqref{eq:lu-ineq}.
+
+\textbf{Part (b).} For the local unitary tuple $(U_1,\dots,U_k) \in \cW$ from \eqref{eq:lu-ineq} and $U_{\mathrm{loc}} := \bigotimes_{r=1}^k U_r$, the bounds
+\[
+\max_{U \in \cU(\cH)} S(U \rho U^\dagger \,\|\, \sigma) \ge S(U_{\mathrm{loc}}\rho U_{\mathrm{loc}}^\dagger \,\|\, \sigma),
+\qquad
+S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) \ge \min_{V_r \in \cU(\cH_r)} S(V_r \rho_r V_r^\dagger \,\|\, \sigma_r)
+\]
+yield \eqref{eq:gu-ineq} immediately. Alternatively, \eqref{eq:gu-ineq} follows from \eqref{eq:orbit-extrema} and Chebyshev's sum inequality:
+\[
+-\sum_{j=1}^D \lambda_j^\downarrow(\rho)\ln \lambda_j^\uparrow(\sigma) \ge -\frac{1}{D}\ln\det\sigma,
+\qquad
+-\sum_{j=1}^{d_r} \lambda_j^\downarrow(\rho_r)\ln \lambda_j^\downarrow(\sigma_r) \le -\frac{1}{d_r}\ln\det\sigma_r.
+\]
+
+For the equality condition in $\max_U S(U\rho U^\dagger\|\sigma) \ge c \sum_{r=1}^k \min_{U_r} S(U_r \rho_r U_r^\dagger\|\sigma_r)$, if equality holds then all three nonnegative remainder terms in \eqref{eq:wh-avg} and \eqref{eq:gu-ineq} must vanish. Since $1 - c > 0$, $(1 - c)(\ln D - H(\rho)) = 0$ forces $H(\rho) = \ln D$, hence $\rho = I_D / D$. The vanishing of the bracketed term in \eqref{eq:wh-avg} then forces $\sigma = I_D / D$ by the rigidity clause of Theorem~\ref{thm:det-ineq}. Conversely, $\rho = \sigma = I_D / D$ yields $0 = 0$.
+
+\textbf{Part (c).} Without unitaries, monotonicity of quantum relative entropy under partial trace (Lindblad \cite{Lindblad1975}, Uhlmann \cite{Uhlmann1977}) gives $S(\rho \,\|\, \sigma) \ge S(\rho_r \,\|\, \sigma_r)$ for every $r = 1,\dots,k$; averaging over $r$ yields $S(\rho \,\|\, \sigma) \ge \frac{1}{k}\sum_{r=1}^k S(\rho_r \,\|\, \sigma_r)$. To prove sharpness of $1/k$, fix $0 < \varepsilon < 1/(D - 2)$ (with $D \ge 4$), take $\rho = |0\cdots 0\rangle\langle 0\cdots 0|$ (so $\rho_r = |0\rangle\langle 0|$ for all $r$), and define the full-rank classical state
+\[
+\sigma_{\mathrm{fb}}(\varepsilon) := \frac{1 - (D - 2)\varepsilon}{2}\bigl(|0\cdots 0\rangle\langle 0\cdots 0| + |1\cdots 1\rangle\langle 1\cdots 1|\bigr) + \varepsilon \sum_{\mathbf{j} \notin \{\mathbf{0}, \mathbf{1}\}} |\mathbf{j}\rangle\langle\mathbf{j}|.
+\]
+Then $\langle 0\cdots 0 | \sigma_{\mathrm{fb}}(\varepsilon) | 0\cdots 0\rangle = \frac{1 - (D - 2)\varepsilon}{2} \to \frac{1}{2}$, while for every $r \in \{1,\dots,k\}$ the marginal weight on $|0\rangle\langle 0|$ is $\frac{1 - (D - 2)\varepsilon}{2} + (D_r - 1)\varepsilon \to \frac{1}{2}$ as $\varepsilon \to 0^+$. Hence $S(\rho \,\|\, \sigma_{\mathrm{fb}}(\varepsilon)) \to \ln 2$ and $S(\rho_r \,\|\, \sigma_{\mathrm{fb}, r}(\varepsilon)) \to \ln 2$ for each $r$, so the ratio converges to $1/k$.
+
+For local and global unitaries, Parts~(a) and (b) prove $C_{\mathrm{LU}}^*(d_1,\dots,d_k) \ge c(d_1,\dots,d_k)$ and $C_{\mathrm{GU}}^*(d_1,\dots,d_k) \ge c(d_1,\dots,d_k)$, while Theorem~\ref{thm:det-ineq} (with $\rho = I_D/D$) shows $C_{\mathrm{LU}}^*(d_1,\dots,d_k) \le C_{\mathrm{GU}}^*(d_1,\dots,d_k) \le c(d_1,\dots,d_k)$. Finally, $c(d_1,\dots,d_k) > 1/k$ is equivalent to $k(1 - 1/D) > \sum_{r=1}^k (1 - 1/d_r)$, i.e.\ $\sum_{r=1}^k 1/d_r > k / D$, which holds strictly because $D / d_r = D_r \ge 2$ for every $r$. And $c(d_1,\dots,d_k) < 1$ follows from \eqref{eq:strict-union}.
+\end{proof}
+
+\section{Exact Pure-State Dimensional Dichotomy}\label{sec:pure}
+
+We now prove Theorem~\ref{thm:pure-dichotomy}. Notice that the pure-state bound is strictly tighter than Theorem~\ref{thm:unitary-lift}(b), because for all $m, n \ge 2$ and $r = \min(m, n)$,
+\[
+r(2mn - m - n) - 2(r - 1)(mn - 1) = m(n - r) + n(m - r) + 2(r - 1) \ge 2(r - 1) > 0,
+\]
+hence $c_{\mathrm{pure}}(r) = \frac{r}{2(r - 1)} > c_{m,n}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:pure-dichotomy}]
+Let $\rho_{AB} = |\Psi\rangle\langle\Psi| \in \cD(\C^m \otimes \C^n)$ with Schmidt decomposition $|\Psi\rangle = \sum_{j=1}^r \sqrt{p_j}\, |e_j\rangle_A \otimes |f_j\rangle_B$, where $r = \min(m, n) \ge 2$ and $p_1 \ge p_2 \ge \cdots \ge p_r \ge 0$ satisfy $\sum_{j=1}^r p_j = 1$. In particular, $p_1 \ge 1/r$ and $H(\rho_A) = H(\rho_B) = H(p) := -\sum_{j=1}^r p_j \ln p_j$.
+
+Let $\sigma_{AB} \in \cD_{++}(\C^m \otimes \C^n)$, and write $\mu_{\min} := \lambda_{\min}(\sigma_{AB}) > 0$. Because $\Tr \sigma_{AB} = 1$, we have $\mu_{\min} \le \frac{1}{mn}$, so $\ln(1/\mu_{\min}) \ge \ln(mn)$. By \eqref{eq:orbit-extrema}, since $\lambda^\downarrow(\rho_{AB}) = (1, 0,\dots,0)$ and $H(\rho_{AB}) = 0$,
+\[
+S_{\max}(\rho_{AB} \,\|\, \sigma_{AB}) := \max_{U_{AB} \in \cU(\C^m \otimes \C^n)} S(U_{AB} \rho_{AB} U_{AB}^\dagger \,\|\, \sigma_{AB}) = \ln\frac{1}{\mu_{\min}}.
+\]
+Let $\mu_1^A \ge \cdots \ge \mu_m^A > 0$ and $\mu_1^B \ge \cdots \ge \mu_n^B > 0$ denote the ordered eigenvalues of $\sigma_A$ and $\sigma_B$. We use two elementary spectral lower bounds:
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em]
+  \item Since $\Tr \sigma_A = 1$ and $\Tr \sigma_B = 1$, we have $\mu_1^A \ge 1/m$ and $\mu_1^B \ge 1/n$.
+  \item For every unit vector $|v\rangle \in \C^m$ and any orthonormal basis $\{|j\rangle_B\}_{j=1}^n$ of $\C^n$,
+  \[
+  \langle v | \sigma_A | v \rangle = \sum_{j=1}^n \langle v, j | \sigma_{AB} | v, j \rangle \;\ge\; n \mu_{\min},
+  \]
+  so $\mu_k^A \ge n \mu_{\min}$ for all $k = 1,\dots,m$. Symmetrically, $\mu_k^B \ge m \mu_{\min}$ for all $k = 1,\dots,n$.
+\end{enumerate}
+Applying (i) to $k = 1$ and (ii) to $k = 2,\dots,r$ inside \eqref{eq:orbit-extrema} yields
+\begin{align*}
+S_{\min}(\rho_A \,\|\, \sigma_A)
+&= -H(p) - p_1 \ln \mu_1^A - \sum_{k=2}^r p_k \ln \mu_k^A \\
+&\le -H(p) + p_1 \ln m + (1 - p_1)\ln\frac{1}{n \mu_{\min}} \\
+&= -H(p) + p_1 \ln(mn) - \ln n + (1 - p_1)\ln\frac{1}{\mu_{\min}},
+\end{align*}
+and symmetrically
+\[
+S_{\min}(\rho_B \,\|\, \sigma_B) \;\le\; -H(p) + p_1 \ln(mn) - \ln m + (1 - p_1)\ln\frac{1}{\mu_{\min}}.
+\]
+Adding the two inequalities gives
+\begin{equation}\label{eq:pure-sum-ub}
+S_{\min}(\rho_A \,\|\, \sigma_A) + S_{\min}(\rho_B \,\|\, \sigma_B)
+\;\le\; -2 H(p) + (2p_1 - 1)\ln(mn) + 2(1 - p_1)\ln\frac{1}{\mu_{\min}}.
+\end{equation}
+Multiplying \eqref{eq:pure-sum-ub} by $c_r := c_{\mathrm{pure}}(r) = \frac{r}{2(r - 1)}$ and subtracting from $S_{\max}(\rho_{AB}\,\|\,\sigma_{AB}) = \ln(1/\mu_{\min})$, we obtain
+\begin{align*}
+&S_{\max}(\rho_{AB}\,\|\,\sigma_{AB}) - c_r\bigl(S_{\min}(\rho_A\,\|\,\sigma_A) + S_{\min}(\rho_B\,\|\,\sigma_B)\bigr) \\
+&\qquad \ge\; 2 c_r H(p) + \bigl(1 - 2 c_r(1 - p_1)\bigr)\ln\frac{1}{\mu_{\min}} - c_r(2p_1 - 1)\ln(mn) \\
+&\qquad =\; \frac{r}{r - 1} H(p) + \frac{r p_1 - 1}{r - 1}\ln\frac{1}{\mu_{\min}} - \frac{r(2p_1 - 1)}{2(r - 1)}\ln(mn).
+\end{align*}
+Since $p_1 \ge 1/r$, the coefficient $\frac{r p_1 - 1}{r - 1}$ is nonnegative. Replacing $\ln(1/\mu_{\min})$ by its lower bound $\ln(mn)$ and using the exact cancellation identity $2(r p_1 - 1) - r(2p_1 - 1) = r - 2$ gives
+\[
+\frac{r p_1 - 1}{r - 1}\ln\frac{1}{\mu_{\min}} - \frac{r(2p_1 - 1)}{2(r - 1)}\ln(mn)
+\;\ge\; \frac{2(r p_1 - 1) - r(2p_1 - 1)}{2(r - 1)}\ln(mn)
+= \frac{r - 2}{2(r - 1)}\ln(mn),
+\]
+which completes the proof of \eqref{eq:pure-master}.
+
+\textbf{Part (a) ($r = 2$).} When $\min(m, n) = 2$, we have $c_{\mathrm{pure}}(2) = 1$ and $\frac{r - 2}{2(r - 1)} = 0$, so \eqref{eq:pure-master} gives $\Delta_{\mathrm{opt}}(|\Psi\rangle\langle\Psi|, \sigma_{AB}) \ge 2 H(\rho_A) \ge 0$. If equality holds, then $H(\rho_A) = 0$, so $|\Psi\rangle$ is a product state ($p_1 = 1$, $p_2 = 0$), whence $\Delta_{\mathrm{opt}} = \ln(\mu_1^A \mu_1^B / \mu_{\min}) = 0$. Since $\mu_{\min} \le \frac{1}{mn} \le \mu_1^A \mu_1^B$, this forces $\mu_{\min} = \frac{1}{mn}$, and because $\Tr \sigma_{AB} = 1$, all eigenvalues of $\sigma_{AB}$ equal $\frac{1}{mn}$, i.e.\ $\sigma_{AB} = I_{mn}/(mn)$. Conversely, any product pure state with $\sigma_{AB} = I_{mn}/(mn)$ satisfies $S_{\max} = \ln(mn) = \ln m + \ln n = S_{\min, A} + S_{\min, B}$.
+
+\textbf{Part (b) ($r \ge 3$).} Let $m, n \ge 3$, $r = \min(m, n) \ge 3$, $\rho_{AB} = |\Phi_r^+\rangle\langle\Phi_r^+|$ (so $p_1 = \cdots = p_r = 1/r$ and $H(p) = \ln r$), and take $\sigma(\varepsilon)$ from \eqref{eq:iso-family} for $0 < \varepsilon < 1/(mn)$. Then $S_{\max}(\rho_{AB}\,\|\,\sigma(\varepsilon)) = \ln(1/\varepsilon)$, while $\sigma_A(\varepsilon)$ has ordered eigenvalues $(1 - (m - 1)n\varepsilon, n\varepsilon,\dots,n\varepsilon)$ and $\sigma_B(\varepsilon)$ has ordered eigenvalues $(1 - (n - 1)m\varepsilon, m\varepsilon,\dots,m\varepsilon)$. Therefore
+\begin{align*}
+S_{\min}(\rho_A\,\|\,\sigma_A(\varepsilon)) &= -\ln r - \frac{1}{r}\ln\bigl(1 - (m - 1)n\varepsilon\bigr) - \frac{r - 1}{r}\ln(n\varepsilon) = \frac{r - 1}{r}\ln\frac{1}{\varepsilon} + O(1), \\
+S_{\min}(\rho_B\,\|\,\sigma_B(\varepsilon)) &= -\ln r - \frac{1}{r}\ln\bigl(1 - (n - 1)m\varepsilon\bigr) - \frac{r - 1}{r}\ln(m\varepsilon) = \frac{r - 1}{r}\ln\frac{1}{\varepsilon} + O(1).
+\end{align*}
+Consequently,
+\[
+\Delta_{\mathrm{opt}}\bigl(|\Phi_r^+\rangle\langle\Phi_r^+|, \sigma(\varepsilon)\bigr) = -\frac{r - 2}{r}\ln\frac{1}{\varepsilon} + 2\ln r + \frac{r - 1}{r}\ln(mn) + O(\varepsilon) \;\xrightarrow{\;\varepsilon \to 0^+\;}\; -\infty,
+\]
+and the ratio satisfies
+\[
+\frac{S_{\max}(|\Phi_r^+\rangle\langle\Phi_r^+|\,\|\,\sigma(\varepsilon))}{S_{\min}(\rho_A\,\|\,\sigma_A(\varepsilon)) + S_{\min}(\rho_B\,\|\,\sigma_B(\varepsilon))} \;\xrightarrow{\;\varepsilon \to 0^+\;}\; \frac{1}{2(r - 1)/r} = \frac{r}{2(r - 1)} = c_{\mathrm{pure}}(r).
+\]
+For $m = n = 3$ and $\varepsilon = 10^{-5}$, the exact closed form evaluates to
+\begin{align*}
+\Delta_{\mathrm{opt}}\bigl(|\Phi_3^+\rangle\langle\Phi_3^+|, \sigma(10^{-5})\bigr)
+&= \frac{1}{3}\ln\!\bigl(3^{10} \varepsilon (1 - 6\varepsilon)^2\bigr) \\
+&= \frac{1}{3}\ln\frac{590419143325764}{10^{15}}
+ = \frac{1}{3}\ln\frac{147604785831441}{250000000000000} < 0,
+\end{align*}
+with certified enclosure $[-0.1756408607, -0.1756408606]$ nats.
+\end{proof}
+
+\section{Positive Regimes, Local Quadratic Super-Additivity, and Phase Boundary}\label{sec:positive}
+
+\begin{proof}[Proof of Theorem~\ref{thm:positive-boundary}]
+\textbf{Part (a).} For a product reference state $\sigma = \bigotimes_{r=1}^k \sigma_r \in \cD_{++}(\cH)$, $\ln \sigma = \sum_{r=1}^k (\ln \sigma_r) \otimes I_{\neq r}$. Thus for any local unitaries $U_r \in \cU(\C^{d_r})$ and $U = \bigotimes_{r=1}^k U_r$,
+\begin{align*}
+S(U \rho U^\dagger \,\|\, \sigma)
+&= -H(\rho) - \sum_{r=1}^k \Tr(U_r \rho_r U_r^\dagger \ln \sigma_r) \\
+&= \sum_{r=1}^k \bigl(-H(\rho_r) - \Tr(U_r \rho_r U_r^\dagger \ln \sigma_r)\bigr) + \left(\sum_{r=1}^k H(\rho_r) - H(\rho)\right) \\
+&= \sum_{r=1}^k S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) + I_{\mathrm{tot}}(\rho).
+\end{align*}
+Choosing each $U_r$ to diagonalize $U_r \rho_r U_r^\dagger$ in the eigenbasis of $\sigma_r$ with matching eigenvalue order achieves $S(U_r \rho_r U_r^\dagger \,\|\, \sigma_r) = S_{\min}(\rho_r \,\|\, \sigma_r)$ by \eqref{eq:orbit-extrema}, and $I_{\mathrm{tot}}(\rho) \ge 0$ completes the proof.
+
+\textbf{Part (b).} Let $H = H^\dagger$ on $\cH$ satisfy $\Tr H = 0$, and let $H_r = \Tr_{\neq r} H$ (so $\Tr H_r = 0$). Set $X_r := H_r \otimes (I_{\neq r} / D_r)$ for $r = 1,\dots,k$, and define $H_{\mathrm{corr}} := H - \sum_{r=1}^k X_r$. We verify pairwise orthogonality in the Hilbert-Schmidt inner product $\langle A, B\rangle_{\mathrm{HS}} := \Tr(A^\dagger B)$:
+\begin{itemize}[leftmargin=2em]
+  \item For $r \neq s$: $\Tr(X_r X_s) = \frac{1}{D_r D_s}\Tr(H_r \otimes H_s \otimes I_{\neq r,s}) = \frac{1}{D}(\Tr H_r)(\Tr H_s) = 0$.
+  \item For each $r$: $\Tr_{\neq r}(X_r) = H_r$, while for $s \neq r$, $\Tr_{\neq r}(X_s) = \frac{D/(d_r d_s)}{D_s}(\Tr H_s) I_r = \frac{\Tr H_s}{d_r} I_r = 0$, so $\Tr_{\neq r}(H_{\mathrm{corr}}) = H_r - H_r = 0$. Hence $\Tr(X_r H_{\mathrm{corr}}) = \frac{1}{D_r}\Tr_r(H_r \Tr_{\neq r} H_{\mathrm{corr}}) = 0$.
+  \item Also $\Tr(X_r^2) = \frac{1}{D_r^2} \Tr(H_r^2) \Tr(I_{\neq r}) = \frac{1}{D_r}\Tr(H_r^2)$.
+\end{itemize}
+By Pythagoras in the Hilbert-Schmidt space,
+\begin{equation}\label{eq:hs-pythagoras}
+\Tr(H^2) = \sum_{r=1}^k \frac{1}{D_r}\Tr(H_r^2) + \Tr(H_{\mathrm{corr}}^2).
+\end{equation}
+Now, for any $d$-dimensional traceless Hermitian $K$ and small $\eta$, $\ln(I_d + d\eta K) = d\eta K - \frac{1}{2} d^2 \eta^2 K^2 + O(\eta^3)$, so
+\[
+S\!\left(\frac{I_d}{d}\,\middle\|\,\frac{I_d}{d} + \eta K\right) = -\frac{1}{d}\Tr\ln(I_d + d\eta K) = \frac{d}{2}\eta^2 \Tr(K^2) + O(\eta^3).
+\]
+Applying this to $(D, H)$ and each $(d_r, H_r)$ and substituting \eqref{eq:hs-pythagoras} (using $D / D_r = d_r$) gives
+\begin{align*}
+&S\!\left(\frac{I_D}{D}\,\middle\|\,\frac{I_D}{D} + \eta H\right) - \sum_{r=1}^k S\!\left(\frac{I_{d_r}}{d_r}\,\middle\|\,\frac{I_{d_r}}{d_r} + \eta H_r\right) \\
+&\qquad = \frac{\eta^2}{2}\left(D \Tr(H^2) - \sum_{r=1}^k d_r \Tr(H_r^2)\right) + O(\eta^3)
+ = \frac{D}{2}\eta^2 \Tr(H_{\mathrm{corr}}^2) + O(\eta^3),
+\end{align*}
+establishing \eqref{eq:quad-superadd}.
+
+\textbf{Part (c).} On the two-qubit isotropic-product ray $\sigma_{AB}(\varepsilon) = (1 - 3\varepsilon)|00\rangle\langle 00| + \varepsilon(I_4 - |00\rangle\langle 00|)$ with $\varepsilon \in (0, 1/4)$, we have $\det \sigma_{AB}(\varepsilon) = (1 - 3\varepsilon)\varepsilon^3$ and $\det \sigma_A(\varepsilon) = \det \sigma_B(\varepsilon) = 2\varepsilon(1 - 2\varepsilon)$. Thus
+\[
+\Delta_{\mathrm{opt}}\!\left(\frac{I_4}{4}, \sigma_{AB}(\varepsilon)\right)
+= \frac{1}{4}\ln\frac{16\varepsilon^4(1 - 2\varepsilon)^4}{(1 - 3\varepsilon)\varepsilon^3}
+= \frac{1}{4}\ln\frac{16\varepsilon(1 - 2\varepsilon)^4}{1 - 3\varepsilon},
+\]
+whose sign on $(0, 1/4)$ matches that of $g(\varepsilon) := 16\varepsilon(1 - 2\varepsilon)^4 - (1 - 3\varepsilon)$. Expanding both sides (verified universally in Lean 4 as \texttt{quintic\_factorization}) yields
+\[
+g(\varepsilon) = 256\varepsilon^5 - 512\varepsilon^4 + 384\varepsilon^3 - 128\varepsilon^2 + 19\varepsilon - 1
+= (4\varepsilon - 1)^2\bigl(16\varepsilon^3 - 24\varepsilon^2 + 11\varepsilon - 1\bigr).
+\]
+Since $(4\varepsilon - 1)^2 > 0$ on $(0, 1/4)$, the sign of $g(\varepsilon)$ on $(0, 1/4)$ equals the sign of the cubic $q(\varepsilon) := 16\varepsilon^3 - 24\varepsilon^2 + 11\varepsilon - 1$. Its derivative satisfies
+\[
+q'(\varepsilon) = 48\varepsilon^2 - 48\varepsilon + 11 = 48\left(\varepsilon - \frac{1}{2}\right)^2 - 1 \;\ge\; 48\left(\frac{1}{4}\right)^2 - 1 = 2 > 0
+\qquad (\forall \varepsilon \in [0, 1/4]).
+\]
+Because $q(0) = -1 < 0$ and $q(1/4) = 1/2 > 0$, $q$ has a unique zero $\varepsilon_c \in (0, 1/4)$, with $q(\varepsilon) < 0$ on $(0, \varepsilon_c)$ and $q(\varepsilon) > 0$ on $(\varepsilon_c, 1/4)$. Evaluating $q$ in exact integer arithmetic (verified in Lean 4 as \texttt{eps\_c\_2x2\_bracket\_cert}) confirms $q(119655073298 / 10^{12}) < 0 < q(119655073299 / 10^{12})$, certifying $\varepsilon_c \in [0.119655073298, 0.119655073299]$ and $\kappa_c = (1 - 3\varepsilon_c)/\varepsilon_c \in [5.35735562, 5.35735563]$.
+\end{proof}
+
+\begin{remark}[Why $10^6$-Sample Random Two-Qubit Searches Missed the Violation]\label{rem:sampling}
+Theorem~\ref{thm:unitary-lift}(b) and Theorem~\ref{thm:positive-boundary}(b) and (c) explain quantitatively why the $10^6$-sample random-state experiments of \cite{ZhangHeTao2014} observed zero violations for two qubits. First, any deviation of $\rho_{AB}$ from the maximally mixed state $I_4/4$ contributes the strictly positive remainder $\frac{1}{4}(\ln 4 - H(\rho_{AB})) + \frac{3}{4} I(A:B)_\rho$ in \eqref{eq:gu-ineq}, and Theorem~\ref{thm:pure-dichotomy}(a) shows that pure two-qubit states can never violate Conjecture~(A) at all. Second, even at $\rho_{AB} = I_4/4$, every reference state $\sigma_{AB}$ in the quadratic neighborhood of $I_4/4$ satisfies $\Delta_{\mathrm{opt}} > 0$ by \eqref{eq:quad-superadd}; along the extremal isotropic ray, violation requires $\kappa(\sigma_{AB}) > \kappa_c \approx 5.357$ simultaneously with $\rho_{AB}$ very close to $I_4/4$, an event of negligible measure under uniform random sampling of spectra subject to Bravyi's two-qubit marginal constraints (as conducted via MATLAB \texttt{rand} in \cite{ZhangHeTao2014}).
+\end{remark}
+
+\section{Computational Verification and Lean 4 Formalization Scope}\label{sec:verification}
+
+All proofs in Sections~\ref{sec:refutation} through \ref{sec:positive} are self-contained and auditable by hand. As an independent computational safeguard, our public companion repository (\url{https://github.com/lluiseriksson/relative-entropy-superadditivity-resolution}) provides four automated verification layers under continuous integration:
+\begin{enumerate}[label=\textup{(\arabic*)}, leftmargin=2.2em]
+  \item \textbf{Zero-Float Exact Rational Verifier (\texttt{verify/verify\_zero\_float.py}):} Pure Python standard library with AST audit \texttt{(0, 0, 0)} (zero float literals, zero \texttt{float()} calls, zero floating-point/numeric imports). Certifies all bipartite and multipartite rational constants, telescoping identities, exact rational logarithm enclosures (via range-reduced $\operatorname{atanh}$ series with verified $|y| < 1$ and geometric tail bounds), the Weyl-Heisenberg phase-cancellation algebra, and all rational counterexamples.
+  \item \textbf{50-Digit High-Precision Cross-Check (\texttt{verify/hp\_check.py}):} Independent \texttt{mpmath} verification at 55 decimal digits confirming every constant to 50 digits, the pointwise kernel Lemma~\ref{lem:kernel}, the exact Weyl-Heisenberg averaging identity \eqref{eq:wh-avg} on entangled non-commuting states (residual $< 10^{-55}$), and the tripartite quantum determinant inequality on non-commuting $2 \times 2 \times 2$ states.
+  \item \textbf{Adversarial Test Suite (\texttt{tests/test\_suite.py}):} \texttt{pytest -W error} suite including negative controls verifying that perturbing any sharp constant upward ($c > c(d_1,\dots,d_k)$, $c > c_{\mathrm{pure}}(r)$, or $c > 1/k$ without unitaries) produces explicit violations, and verifying digit-by-digit parity between all numerical constants in this manuscript and \texttt{verify\_zero\_float.py}.
+  \item \textbf{Pure-Init Lean 4.36.0 Formalization (\texttt{lean/SuperadditivityResolution.lean}):} Built with \texttt{-DwarningAsError=true}, zero Mathlib, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and audited via \texttt{lean/AuditAxioms.lean} confirming that all 19 declarations use only standard Lean axioms contained in $\{\texttt{propext}, \texttt{Quot.sound}\}$ (with zero \texttt{Classical.choice}).
+\end{enumerate}
+
+Table~\ref{tab:lean-scope} gives an exact, honest scope map between the results of this paper and the mechanically verified Lean~4 declarations. Transcendental and matrix-analytic steps ($\ln$, weighted AM-GM over $\R_{>0}$, Hadamard's determinant inequality, von Neumann's trace inequality, and subadditivity of von Neumann entropy) are proved analytically in Sections~\ref{sec:refutation} through \ref{sec:positive} and cross-checked numerically to 50 digits, whereas all universal cleared-denominator algebraic identities, telescoping steps, strict constant orderings, finite-list Chebyshev inequality, and exact rational counterexample certificates are kernel-checked in Lean~4.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{5.7cm} >{\raggedright\arraybackslash}p{5.3cm} @{}}
+\toprule
+\textbf{Paper Result} & \textbf{Lean 4.36.0 Declaration(s)} & \textbf{Mechanically Verified Scope} \\
+\midrule
+Theorem~\ref{thm:refutation} (Refutation \& $2\times 2$ witness) &
+\texttt{two\_qubit\_witness\_cert}, \texttt{multipartite\_union\_strict} &
+Exact $4096/4375 < 1$ certificate; universal strict union bound $\sum(1-1/d_r) > 1 - 1/D$ for all $k \ge 2$, $d_r \ge 2$. \\
+\addlinespace
+Lemma~\ref{lem:kernel} (Weighted AM-GM kernel) &
+\texttt{bipDenom\_pos}, \texttt{weight\_sum\_identity}, \texttt{dual\_multiplier\_corner\_one}, \texttt{kernel\_weighted\_am\_identity}, \texttt{complement\_exponent\_A/B}, \texttt{weights\_strictly\_pos} &
+Universal cleared-denominator identities for all $m, n \ge 2$ and $(u, v) \in (0, m) \times (0, n)$ (transcendental $\ln$/AM-GM step proved analytically). \\
+\addlinespace
+Theorem~\ref{thm:det-ineq} ($k$-partite telescoping) &
+\texttt{multipartite\_telescoping\_identity}, \texttt{multipartite\_union\_strict} &
+Universal telescoping identity $Y(S-u) - S(Y-u) = u(S-Y)$ and strict positivity $\beta_r < 1$ for all $k \ge 3$ (Hadamard step proved analytically). \\
+\addlinespace
+Theorem~\ref{thm:unitary-lift} (Constant hierarchy \& Chebyshev) &
+\texttt{bipConst\_gt\_half}, \texttt{bipConst\_lt\_one}, \texttt{multipartite\_const\_gt\_inv\_k}, \texttt{chebyshev\_sum\_ineq} &
+Universal strict bounds $1/k < c(d_1,\dots,d_k) < 1$ and finite-list Chebyshev sum inequality over $\Z$ (entropy/DPI steps proved analytically). \\
+\addlinespace
+Theorem~\ref{thm:pure-dichotomy} (Pure-state dichotomy) &
+\texttt{pure\_state\_cancellation}, \texttt{pure\_const\_gt\_general\_const}, \texttt{pure\_3x3\_witness\_cert} &
+Universal cancellation $2(rp_1-1) - r(2p_1-1) = r-2$, strict ordering $c_{\mathrm{pure}}(r) > c_{m,n}$, and $3\times 3$ exact witness certificate. \\
+\addlinespace
+Theorem~\ref{thm:positive-boundary}(c) ($2\times 2$ phase boundary) &
+\texttt{quintic\_factorization}, \texttt{eps\_c\_2x2\_bracket\_cert} &
+Universal quintic-to-cubic factorization over $\Z$ and exact sign bracketing of $\varepsilon_c \in [0.119655073298, 0.119655073299]$. \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between paper results and pure-Init Lean 4.36.0 declarations (all audited to use only standard axioms in $\{\texttt{propext}, \texttt{Quot.sound}\}$, zero \texttt{Classical.choice}, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}).}
+\label{tab:lean-scope}
+\end{table}
+
+\appendix
+\section{Self-Contained Table of Verified Constants and Certificates}\label{app:certs}
+
+Table~\ref{tab:certs} records all exact rational constants, witness parameters, and certified numerical enclosures reproduced verbatim by \texttt{verify/verify\_zero\_float.py} and \texttt{verify/hp\_check.py}, enabling independent auditing without external files.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{5.7cm} @{}}
+\toprule
+\textbf{Quantity / Witness} & \textbf{Exact Rational Value} & \textbf{Certified Decimal Enclosure} \\
+\midrule
+Bipartite $c_{2,2}, c_{2,3}, c_{3,3}$, $c_{2,4}, c_{3,4}, c_{4,4}$ &
+$\frac{3}{4},\; \frac{5}{7},\; \frac{2}{3},\; \frac{7}{10},\; \frac{11}{17},\; \frac{5}{8}$ &
+$0.75,\; 0.714286,\; 0.666667$, $0.70,\; 0.647059,\; 0.625$ \\
+\addlinespace
+Multipartite $c(2,2,2)$, $c(2,2,3)$, $c(2,3,3)$, $c(3,3,3)$ &
+$\frac{7}{12},\; \frac{11}{20},\; \frac{17}{33},\; \frac{13}{27}$ &
+$0.583333,\; 0.55,\; 0.515152,\; 0.481481$ \\
+\addlinespace
+Four/five-qubit $c(2,2,2,2)$, $c(2,2,2,2,2)$ &
+$\frac{15}{32},\; \frac{31}{80}$ &
+$0.46875,\; 0.3875$ \\
+\addlinespace
+Pure-state $c_{\mathrm{pure}}(r)$ ($r = 2, 3, 4, 5, 6$) &
+$1,\; \frac{3}{4},\; \frac{2}{3},\; \frac{5}{8},\; \frac{3}{5}$ &
+$1.00,\; 0.75,\; 0.666667,\; 0.625,\; 0.60$ \\
+\addlinespace
+Two-qubit witness ($\rho = I_4/4$, $\varepsilon = 1/10$) &
+$\Delta_{\mathrm{opt}} = \frac{1}{4}\ln\frac{4096}{4375}$ &
+$[-0.016473908019, -0.016473908018]$ nats; $[-0.023766825402, -0.023766825401]$ bits \\
+\addlinespace
+Two-qubit critical threshold $\varepsilon_c(2,2)$ &
+Unique root of $16\varepsilon^3 - 24\varepsilon^2 + 11\varepsilon - 1$ on $(0, 1/4)$ &
+$[0.119655073298,\; 0.119655073299]$ \\
+Critical condition number $\kappa_c(2,2)$ &
+$(1 - 3\varepsilon_c)/\varepsilon_c$ &
+$[5.35735562,\; 5.35735563]$ \\
+\addlinespace
+Pure $3\times 3$ witness ($|\Phi_3^+\rangle$, $\varepsilon = 10^{-5}$) &
+$\Delta_{\mathrm{opt}} = \frac{1}{3}\ln\frac{147604785831441}{250000000000000}$ &
+$[-0.1756408607, -0.1756408606]$ nats \\
+ & Ratio $S_{\max}/(2 S_{\min})$ & $[0.98497327, 0.98497328]$ \\
+\addlinespace
+Fixed-basis witness ($\varepsilon = 10^{-4}$, $2\times 2$ and $2\times 2\times 2$) &
+$\sigma_{\mathrm{fb}}(10^{-4})$, $\rho = |0\cdots 0\rangle\langle 0\cdots 0|$ &
+$2\times 2$: $[0.500144, 0.500145] < \frac{3}{4}$ \newline $2\times 2\times 2$: $[0.333621, 0.333622] < \frac{7}{12}$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact rational certificates and verified decimal enclosures matching the zero-float verifier (\texttt{verify\_zero\_float.py}) and 50-digit check (\texttt{hp\_check.py}) digit for digit.}
+\label{tab:certs}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{Rau2010}
+J.~Rau,
+\emph{Convergence of macrostates under reproducible processes},
+Phys.\ Lett.\ A \textbf{374} (2010), 3715-3717.
+\texttt{doi:10.1016/j.physleta.2010.07.024}.
+
+\bibitem{ZhangWuFei2013}
+L.~Zhang, J.~Wu, and S.-M.~Fei,
+\emph{Comment on ``Convergence of macrostates under reproducible processes'' [Phys.\ Lett.\ A 374: 3715-3717 (2010)]},
+Phys.\ Lett.\ A \textbf{377} (2013), 1794-1796.
+\texttt{doi:10.1016/j.physleta.2013.05.047}.
+
+\bibitem{ZhangFei2014}
+L.~Zhang and S.-M.~Fei,
+\emph{Quantum fidelity and relative entropy between unitary orbits},
+J.\ Phys.\ A: Math.\ Theor.\ \textbf{47} (2014), 055301.
+\texttt{doi:10.1088/1751-8113/47/5/055301}.
+
+\bibitem{ZhangHeTao2014}
+L.~Zhang, H.~He, and Y.-H.~Tao,
+\emph{Quantum marginal inequalities and the conjectured entropic inequalities},
+Int.\ J.\ Theor.\ Phys.\ \textbf{53} (2014), 3129-3136;
+\texttt{arXiv:1305.2023 [quant-ph]}.
+\texttt{doi:10.1007/s10773-014-2093-x}.
+
+\bibitem{Lindblad1975}
+G.~Lindblad,
+\emph{Completely positive maps and entropy inequalities},
+Commun.\ Math.\ Phys.\ \textbf{40} (1975), 147-151.
+
+\bibitem{Uhlmann1977}
+A.~Uhlmann,
+\emph{Relative entropy and the Wigner-Yanase-Dyson-Lieb concavity in an interpolation theory},
+Commun.\ Math.\ Phys.\ \textbf{54} (1977), 21-32.
+
+\bibitem{vonNeumann1937}
+J.~von Neumann,
+\emph{Some matrix-inequalities and metrization of matric-space},
+Tomsk.\ Univ.\ Rev.\ \textbf{1} (1937), 286-300.
+
+\bibitem{Bhatia1997}
+R.~Bhatia,
+\emph{Matrix Analysis},
+Graduate Texts in Mathematics, vol.~169, Springer, New York, 1997.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,6 @@
+name = "SuperadditivityResolution"
+defaultTargets = ["SuperadditivityResolution"]
+
+[[lean_lib]]
+name = "SuperadditivityResolution"
+moreLeanArgs = ["-DwarningAsError=true"]
