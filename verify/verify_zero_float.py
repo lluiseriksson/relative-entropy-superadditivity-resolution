@@ -372,11 +372,12 @@ def verify_fixed_basis_witness() -> dict:
 
 
 def verify_weyl_heisenberg_1design_exact() -> dict:
-    """Verify exact discrete Weyl-Heisenberg 1-design depolarization over Q(zeta_d)
-    for d = 2, 3, 4:
-      (1/d^2) sum_{a,b=0}^{d-1} (X^a Z^b) E_{jk} (X^a Z^b)^dagger = (delta_{jk}/d) I_d.
-    Here Z^b E_{jk} Z^{-b} = omega^{b(j-k)} E_{jk}, and sum_{b=0}^{d-1} omega^{b(j-k)} = d*delta_{jk},
-    verified over exact cyclotomic polynomial ring Q[w]/(1 + w + ... + w^{d-1}) (or direct roots).
+    """Verify the supporting permutation-sum and polynomial-quotient relations
+    for discrete Weyl-Heisenberg operators in dimensions d = 2, 3, 4, 5:
+      (1) cyclic shift of each diagonal unit covers {0..d-1} once;
+      (2) for 1 <= r <= d - 1, (1 - w^r) * sum_{b=0}^{d-1} w^{b*r} == 0 mod (w^d - 1).
+    Combined with 1 - omega_d^r != 0 for the primitive complex root omega_d = exp(2*pi*i/d),
+    this proves off-diagonal cancellation.
     """
     # For any integer d >= 2 and any j, k in {0..d-1}, check:
     # (1) If j != k, let r = (j - k) mod d (1 <= r <= d-1). Then (1 - w^r) * sum_{b=0}^{d-1} w^{b*r} = 1 - w^{d*r} = 0
@@ -406,6 +407,49 @@ def verify_weyl_heisenberg_1design_exact() -> dict:
     return {"weyl_heisenberg_dims_verified": checked}
 
 
+
+
+def verify_curved_neighborhood_counterexample() -> dict:
+    """Certify Theorem 5(b) curved two-qubit family sigma_t arbitrarily close to I_4/4."""
+    for den in [10, 20, 100]:
+        t = Fraction(1, den)
+        s = t * t
+        # Eigenvalues of sigma_t = (1/4) diag(1+2t+2t^2, 1-2t^2, 1-2t^2, 1-2t+2t^2)
+        eigs = [
+            (1 + 2 * t + 2 * s) / 4,
+            (1 - 2 * s) / 4,
+            (1 - 2 * s) / 4,
+            (1 - 2 * t + 2 * s) / 4,
+        ]
+        assert sum(eigs) == Fraction(1, 1)
+        assert all(ev > 0 for ev in eigs)
+        # Marginals sigma_A = sigma_B = diag((1+t)/2, (1-t)/2)
+        a0 = eigs[0] + eigs[1]
+        a1 = eigs[2] + eigs[3]
+        assert a0 == (1 + t) / 2 and a1 == (1 - t) / 2
+        det_ab = eigs[0] * eigs[1] * eigs[2] * eigs[3]
+        det_a = a0 * a1
+        ratio = (det_a ** 4) / det_ab
+        num_exp = (1 - s) ** 4
+        den_exp = (1 + 4 * s * s) * ((1 - 2 * s) ** 2)
+        assert ratio == num_exp / den_exp
+        assert num_exp - den_exp == -(s * s) * (2 - 12 * s + 15 * s * s)
+        assert ratio < 1
+    # Certified enclosure at t = 1/10
+    t = Fraction(1, 10)
+    s = t * t
+    ratio_10 = ((1 - s) ** 4) / ((1 + 4 * s * s) * ((1 - 2 * s) ** 2))
+    lo_ln, hi_ln = ln_rational_interval(ratio_10, terms=35)
+    lo_d, hi_d = lo_ln / 4, hi_ln / 4
+    assert hi_d < 0
+    return {
+        "t_sample": "1/10",
+        "ratio_t_1_10": f"{ratio_10.numerator}/{ratio_10.denominator}",
+        "delta_t_1_10_lo": frac_to_floor_str(lo_d, 10),
+        "delta_t_1_10_hi": frac_to_ceil_str(hi_d, 10),
+    }
+
+
 def main() -> int:
     self_path = Path(__file__).resolve()
     audit = ast_audit(self_path)
@@ -420,6 +464,7 @@ def main() -> int:
         "pure_state_constants": verify_pure_state_exact_algebra(),
         "fixed_basis_witness": verify_fixed_basis_witness(),
         "weyl_heisenberg": verify_weyl_heisenberg_1design_exact(),
+        "curved_neighborhood_counterexample": verify_curved_neighborhood_counterexample(),
     }
     print(f"AST_AUDIT={audit}")
     print("VERIFIED_CONSTANTS=" + json.dumps(res, indent=2, sort_keys=True))

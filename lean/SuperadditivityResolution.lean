@@ -503,4 +503,61 @@ theorem eps_c_2x2_bracket_cert :
     0 < 16 * hi ^ 3 - 24 * hi ^ 2 * S + 11 * hi * S ^ 2 - S ^ 3 := by
   decide
 
+
+/-- Theorem 5(b): Exact integer polynomial identity certifying that the curved
+two-qubit family sigma_t = (1/4) diag(1+2t+2t^2, 1-2t^2, 1-2t^2, 1-2t+2t^2)
+yields negative deficit arbitrarily close to I_4/4 (stated in s = t^2 over Int). -/
+theorem curved_neighborhood_counterexample_poly (s : Int) :
+    ((1 - s) * (1 - s)) * ((1 - s) * (1 - s))
+      - (1 + 4 * (s * s)) * ((1 - 2 * s) * (1 - 2 * s))
+    = -(s * s) * (2 - 12 * s + 15 * (s * s)) := by
+  have h1 : (1 - s) * (1 - s) = 1 - 2 * s + s * s := by
+    simp only [Int.sub_mul, Int.mul_sub, Int.one_mul, Int.mul_one]
+    omega
+  have h2 : (1 - 2 * s + s * s) * (1 - 2 * s + s * s)
+      = 1 - 4 * s + 6 * (s * s) - 4 * (s * (s * s)) + s * (s * (s * s)) := by
+    simp only [Int.add_mul, Int.mul_add, Int.sub_mul, Int.mul_sub,
+               Int.one_mul, Int.mul_one, Int.mul_assoc]
+    have ha : s * (2 * s) = 2 * (s * s) := by
+      rw [← Int.mul_assoc, Int.mul_comm s 2, Int.mul_assoc]
+    have hb : s * (s * (2 * s)) = 2 * (s * (s * s)) := by
+      rw [ha, ← Int.mul_assoc, Int.mul_comm s 2, Int.mul_assoc]
+    have hc : 2 * (s * (2 * s)) = 4 * (s * s) := by
+      rw [ha, ← Int.mul_assoc]; omega
+    omega
+  have h3 : (1 - 2 * s) * (1 - 2 * s) = 1 - 4 * s + 4 * (s * s) := by
+    simp only [Int.sub_mul, Int.mul_sub, Int.one_mul, Int.mul_one, Int.mul_assoc]
+    have hc : 2 * (s * (2 * s)) = 4 * (s * s) := by
+      rw [← Int.mul_assoc s 2 s, Int.mul_comm s 2, Int.mul_assoc, ← Int.mul_assoc]; omega
+    omega
+  have h4 : (1 + 4 * (s * s)) * (1 - 4 * s + 4 * (s * s))
+      = 1 - 4 * s + 8 * (s * s) - 16 * (s * (s * s)) + 16 * (s * (s * (s * s))) := by
+    simp only [Int.add_mul, Int.mul_add, Int.mul_sub, Int.one_mul, Int.mul_one, Int.mul_assoc]
+    have ha : s * (s * (4 * s)) = 4 * (s * (s * s)) := by
+      rw [← Int.mul_assoc s 4 s, Int.mul_comm s 4, Int.mul_assoc,
+          ← Int.mul_assoc s 4, Int.mul_comm s 4, Int.mul_assoc]
+    have hb : s * (s * (4 * (s * s))) = 4 * (s * (s * (s * s))) := by
+      rw [← Int.mul_assoc s 4, Int.mul_comm s 4, Int.mul_assoc,
+          ← Int.mul_assoc s 4, Int.mul_comm s 4, Int.mul_assoc]
+    have hc : 4 * (4 * (s * (s * s))) = 16 * (s * (s * s)) := by
+      rw [← Int.mul_assoc]; omega
+    have hd : 4 * (4 * (s * (s * (s * s)))) = 16 * (s * (s * (s * s))) := by
+      rw [← Int.mul_assoc]; omega
+    omega
+  have h5 : -(s * s) * (2 - 12 * s + 15 * (s * s))
+      = -2 * (s * s) + 12 * (s * (s * s)) - 15 * (s * (s * (s * s))) := by
+    rw [Int.neg_mul]
+    simp only [Int.mul_add, Int.mul_sub, Int.mul_assoc]
+    have ha : s * (s * 2) = 2 * (s * s) := by
+      rw [← Int.mul_assoc, Int.mul_comm (s * s) 2]
+    have hb : s * (s * (12 * s)) = 12 * (s * (s * s)) := by
+      rw [← Int.mul_assoc s 12 s, Int.mul_comm s 12, Int.mul_assoc,
+          ← Int.mul_assoc s 12, Int.mul_comm s 12, Int.mul_assoc]
+    have hc : s * (s * (15 * (s * s))) = 15 * (s * (s * (s * s))) := by
+      rw [← Int.mul_assoc s 15, Int.mul_comm s 15, Int.mul_assoc,
+          ← Int.mul_assoc s 15, Int.mul_comm s 15, Int.mul_assoc]
+    omega
+  rw [h1, h2, h3, h4, h5]
+  omega
+
 end SuperadditivityResolution

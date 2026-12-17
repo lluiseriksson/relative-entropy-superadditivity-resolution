@@ -19,3 +19,5 @@ import SuperadditivityResolution
 #print axioms SuperadditivityResolution.pure_3x3_witness_cert
 #print axioms SuperadditivityResolution.quintic_factorization
 #print axioms SuperadditivityResolution.eps_c_2x2_bracket_cert
+#print axioms SuperadditivityResolution.prodDims_pos
+#print axioms SuperadditivityResolution.curved_neighborhood_counterexample_poly

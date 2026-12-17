@@ -149,7 +149,7 @@ def check_pointwise_kernel_50dps():
 
 def make_weyl_heisenberg(d):
     """Return list of d^2 Weyl-Heisenberg unitaries X^a Z^b as mp.matrix."""
-    w = mp.exp(2j * mp.pi / d)
+    w = mp.exp(mp.mpc(0, 2) * mp.pi / d)
     ops = []
     for a in range(d):
         for b in range(d):
@@ -176,20 +176,23 @@ def mp_kron(A, B):
 
 def check_weyl_heisenberg_averaging_and_theorems_50dps():
     # Construct a genuinely non-commuting entangled 2x2 rho and non-commuting full-rank 2x2 sigma!
+    def cdec(re_s, im_s="0"):
+        return mp.mpc(mp.mpf(re_s), mp.mpf(im_s))
+
     G_r = mp.matrix([
-        [mp.mpf("0.7") + 0.2j, mp.mpf("0.1") - 0.3j],
-        [mp.mpf("-0.2") + 0.1j, mp.mpf("0.4") + 0.2j],
-        [mp.mpf("0.3") - 0.1j, mp.mpf("-0.1") + 0.5j],
-        [mp.mpf("0.5") + 0.4j, mp.mpf("0.2") - 0.1j],
+        [cdec("0.7", "0.2"), cdec("0.1", "-0.3")],
+        [cdec("-0.2", "0.1"), cdec("0.4", "0.2")],
+        [cdec("0.3", "-0.1"), cdec("-0.1", "0.5")],
+        [cdec("0.5", "0.4"), cdec("0.2", "-0.1")],
     ])
     rho = G_r * G_r.H
     rho = rho / mp.re(sum(rho[i, i] for i in range(4)))
 
     G_s = mp.matrix([
-        [mp.mpf("1.5"), mp.mpf("0.1") + 0.2j, mp.mpf("0.05"), mp.mpf("-0.02") + 0.03j],
-        [mp.mpf("0.05") - 0.1j, mp.mpf("0.12"), mp.mpf("0.01") + 0.02j, mp.mpf("0.03")],
-        [mp.mpf("-0.04"), mp.mpf("0.02") - 0.01j, mp.mpf("0.09"), mp.mpf("0.01") - 0.02j],
-        [mp.mpf("0.03") + 0.02j, mp.mpf("-0.01"), mp.mpf("0.02"), mp.mpf("0.08")],
+        [cdec("1.5"), cdec("0.1", "0.2"), cdec("0.05"), cdec("-0.02", "0.03")],
+        [cdec("0.05", "-0.1"), cdec("0.12"), cdec("0.01", "0.02"), cdec("0.03")],
+        [cdec("-0.04"), cdec("0.02", "-0.01"), cdec("0.09"), cdec("0.01", "-0.02")],
+        [cdec("0.03", "0.02"), cdec("-0.01"), cdec("0.02"), cdec("0.08")],
     ])
     sig = G_s * G_s.H
     sig = sig / mp.re(sum(sig[i, i] for i in range(4)))
@@ -254,8 +257,8 @@ def check_weyl_heisenberg_averaging_and_theorems_50dps():
               mp.mpf("0.02"), mp.mpf("0.02"), mp.mpf("0.02"), mp.mpf("0.02")]
     for i in range(8):
         sig3[i, i] = diag_w[i]
-    sig3[0, 7] = mp.mpf("0.01") + 0.01j
-    sig3[7, 0] = mp.mpf("0.01") - 0.01j
+    sig3[0, 7] = cdec("0.01", "0.01")
+    sig3[7, 0] = cdec("0.01", "-0.01")
     sig3[1, 6] = mp.mpf("0.005")
     sig3[6, 1] = mp.mpf("0.005")
     c3 = mpf_c((2, 2, 2))  # 7/12
