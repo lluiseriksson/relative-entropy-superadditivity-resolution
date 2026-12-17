@@ -67,7 +67,8 @@ jobs:
           set -euo pipefail
           pdflatex -interaction=nonstopmode -halt-on-error main.tex > /tmp/tex1.log
           pdflatex -interaction=nonstopmode -halt-on-error main.tex > /tmp/tex2.log
-          if grep -iE "warning|overfull|underfull|undefined|multiply|error" /tmp/tex2.log; then
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex > /tmp/tex3.log
+          if grep -iE "warning|overfull|underfull|undefined|multiply|error" /tmp/tex3.log; then
             echo "ERROR: LaTeX warning or overfull/underfull box detected!"
             exit 1
           fi
